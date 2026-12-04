@@ -1,0 +1,651 @@
+.commerce-blog-detail {
+  display: block;
+  width: 100%;
+}
+
+.commerce-blog-detail__title {
+  margin: var(--spacing-large, 40px) 0 var(--spacing-large, 40px);
+  padding-bottom: var(--spacing-medium, 24px);
+  border-bottom: 2px solid var(--color-neutral-300, #d0d0d0);
+  font: var(--type-headline-1-font, 700 32px/1.2 sans-serif);
+}
+
+.commerce-blog-detail__title[aria-busy='true'] {
+  min-height: 40px;
+}
+
+/* Two-column layout: sidebar + content. */
+.commerce-blog-detail__layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: var(--spacing-large, 48px);
+  align-items: start;
+}
+
+.commerce-blog-detail__content {
+  min-width: 0;
+}
+
+.commerce-blog-detail__content[aria-busy='true'] {
+  min-height: 300px;
+}
+
+/* --- Loading shimmer ---
+   The animated base class (.commerce-blog-shimmer) lives in commerce-blog.css,
+   which this block loads; these modifiers only give each placeholder the shape
+   of the piece of the article it stands in for. */
+.commerce-blog-detail__shimmer-title {
+  max-width: 620px;
+  height: 32px;
+}
+
+.commerce-blog-detail__shimmer-avatar {
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+.commerce-blog-detail__shimmer-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 6px;
+}
+
+.commerce-blog-detail__shimmer-lines--full {
+  clear: both;
+}
+
+.commerce-blog-detail__shimmer-line {
+  height: 12px;
+}
+
+.commerce-blog-detail__shimmer-line--short {
+  width: 65%;
+}
+
+.commerce-blog-detail__shimmer-meta {
+  width: 320px;
+  max-width: 100%;
+  height: 12px;
+}
+
+/* Page Builder content. */
+.commerce-blog-detail__body {
+  color: var(--color-text-primary, #666);
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: break-word;
+}
+
+/* Featured image, floated beside the intro copy. */
+.commerce-blog-detail__media {
+  float: right;
+  width: 240px;
+  max-width: 40%;
+  margin: 0 0 var(--spacing-medium, 24px) var(--spacing-medium, 24px);
+}
+
+.commerce-blog-detail__media img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+
+/* Breathing room between Page Builder content rows. */
+.commerce-blog-detail__body [data-content-type='row'] {
+  margin-bottom: var(--spacing-large, 40px);
+}
+
+.commerce-blog-detail__body [data-content-type='row']:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 600px) {
+  .commerce-blog-detail__media {
+    float: none;
+    width: 100%;
+    max-width: 100%;
+    margin: 0 0 var(--spacing-medium, 24px);
+  }
+}
+
+.commerce-blog-detail__body :where(p, li, div, span, td) {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.commerce-blog-detail__body p {
+  margin: 0 0 1em;
+}
+
+/* The content authors wrap copy in heading tags; keep them readable rather
+   than letting the theme's large display sizes through. NOTE: must use longhand
+   — `font: … inherit` is an invalid shorthand (family can't be `inherit`). */
+.commerce-blog-detail__body :where(h1, h2, h3, h4, h5, h6) {
+  margin: 0.8em 0 0.4em;
+  font-family: inherit;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: normal;
+}
+
+.commerce-blog-detail__body h1 {
+  font-size: 26px;
+  font-weight: 600;
+}
+
+.commerce-blog-detail__body h2 {
+  font-size: 26px;
+  font-weight: 300;
+}
+
+.commerce-blog-detail__body h3 {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.commerce-blog-detail__body h4,
+.commerce-blog-detail__body h5,
+.commerce-blog-detail__body h6 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.commerce-blog-detail__body a {
+  color: #f16ea0 !important;
+  font-weight: 400 !important;
+}
+
+.commerce-blog-detail__body img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Embedded players (YouTube etc.) come with a fixed pixel width that pushed
+   the page wider than a phone screen. */
+.commerce-blog-detail__body iframe,
+.commerce-blog-detail__body video {
+  max-width: 100%;
+}
+
+/* Page Builder responsive-visibility classes (no PB stylesheet on EDS).
+   Content imported from Luma often kept only the desktop image, so each half
+   hides only when its partner is there — a lone image shows at every width. */
+.commerce-blog-detail__body .pagebuilder-mobile-hidden ~ .pagebuilder-mobile-only {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .commerce-blog-detail__body .pagebuilder-mobile-hidden:has(~ .pagebuilder-mobile-only) {
+    display: none;
+  }
+
+  .commerce-blog-detail__body .pagebuilder-mobile-hidden ~ .pagebuilder-mobile-only {
+    display: block;
+  }
+}
+
+/* Meta footer: Published in … | on … | By … */
+.commerce-blog-detail__meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: var(--spacing-large, 40px);
+  font-size: 14px;
+  font-style: italic;
+  color: var(--color-neutral-700, #666);
+}
+
+/* Author name picks up the brand colour (the "By" label stays dark). */
+.commerce-blog-detail__author {
+  color: #f16ea0;
+}
+
+.commerce-blog-detail__meta strong {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--color-text-primary, #666);
+}
+
+.commerce-blog-detail__cat {
+  color: #f16ea0 !important;
+  text-decoration: none;
+  font-weight: 400 !important;
+}
+
+.commerce-blog-detail__cat:hover {
+  text-decoration: underline;
+}
+
+.commerce-blog-detail__meta-sep,
+.commerce-blog-detail__cat-sep {
+  color: var(--color-neutral-300, #e0e0e0);
+}
+
+.commerce-blog-detail__error {
+  padding: var(--spacing-large, 40px) 0;
+  color: var(--color-neutral-700, #595959);
+}
+
+.commerce-blog-detail__error a {
+  color: var(--color-brand-300, #9e2064);
+}
+
+@media (max-width: 900px) {
+  .commerce-blog-detail__layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-medium, 24px);
+  }
+
+  .commerce-blog-detail .commerce-blog-sidebar {
+    position: static;
+  }
+}
+
+/* Comments: approved thread + "Leave a comment" form, below the meta footer. */
+.commerce-blog-comments {
+  margin-top: var(--spacing-large, 40px);
+  padding-top: var(--spacing-medium, 24px);
+  border-top: 1px solid var(--color-neutral-300, #d0d0d0);
+  font-size: 14px;
+  color: var(--color-text-primary, #666);
+}
+
+.commerce-blog-comments__title,
+.commerce-blog-comments__form-title {
+  margin: 0 0 var(--spacing-medium, 24px);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--color-text-primary, #1d1d1d);
+}
+
+.commerce-blog-comments__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.commerce-blog-comments__list--replies {
+  margin-top: 16px;
+  padding-left: var(--spacing-medium, 24px);
+  border-left: 2px solid var(--color-neutral-300, #e0e0e0);
+}
+
+.commerce-blog-comments__item {
+  padding: 16px 0;
+}
+
+.commerce-blog-comments__list:not(.commerce-blog-comments__list--replies) > .commerce-blog-comments__item + .commerce-blog-comments__item {
+  border-top: 1px solid var(--color-neutral-300, #e0e0e0);
+}
+
+.commerce-blog-comments__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.commerce-blog-comments__author {
+  font-weight: 600;
+  color: var(--color-text-primary, #1d1d1d);
+}
+
+.commerce-blog-comments__badge {
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: #f16ea0;
+  color: #fff;
+  font-size: 11px;
+}
+
+.commerce-blog-comments__date {
+  color: var(--color-neutral-700, #666);
+  font-size: 12px;
+}
+
+.commerce-blog-comments__text {
+  margin: 0 0 6px;
+  line-height: 1.7;
+  white-space: pre-line;
+  overflow-wrap: break-word;
+}
+
+.commerce-blog-comments__reply,
+.commerce-blog-comments__cancel {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-brand-300, #9e2064);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.commerce-blog-comments__reply:hover,
+.commerce-blog-comments__cancel:hover {
+  text-decoration: underline;
+}
+
+.commerce-blog-comments__empty {
+  margin: 0 0 var(--spacing-medium, 24px);
+  color: var(--color-neutral-700, #666);
+}
+
+.commerce-blog-comments__form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: var(--spacing-large, 40px);
+}
+
+.commerce-blog-comments__form-title {
+  margin-bottom: 0;
+}
+
+.commerce-blog-comments__replying[hidden],
+.commerce-blog-comments__status[hidden] {
+  display: none;
+}
+
+.commerce-blog-comments__replying {
+  display: flex;
+  gap: 12px;
+  padding: 8px 12px;
+  background: #f5f5f5;
+}
+
+.commerce-blog-comments__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.commerce-blog-comments__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.commerce-blog-comments__label {
+  font-weight: 600;
+  color: var(--color-text-primary, #1d1d1d);
+}
+
+.commerce-blog-comments__field input,
+.commerce-blog-comments__field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--color-neutral-400, #c2c2c2);
+  border-radius: 0;
+  font: inherit;
+  color: var(--color-text-primary, #1d1d1d);
+}
+
+.commerce-blog-comments__field textarea {
+  resize: vertical;
+}
+
+.commerce-blog-comments__field input:focus,
+.commerce-blog-comments__field textarea:focus {
+  outline: 2px solid var(--color-brand-300, #9e2064);
+  outline-offset: -1px;
+}
+
+.commerce-blog-comments__status {
+  margin: 0;
+  padding: 10px 12px;
+  background: #e5f4e9;
+  color: #1e6b34;
+}
+
+.commerce-blog-comments__status--error {
+  background: #fbeaea;
+  color: #a32020;
+}
+
+.commerce-blog-comments__submit {
+  align-self: flex-start;
+  padding: 12px 28px;
+  border: 0;
+  background: var(--color-brand-300, #9e2064);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.commerce-blog-comments__submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+@media (max-width: 600px) {
+  .commerce-blog-comments__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Related Products carousel. */
+.commerce-blog-detail__related-products[hidden] {
+  display: none;
+}
+
+/* A full-width grey band below the sidebar + post layout, as on Luma: it
+   bleeds past the section's side gutters to the viewport edges, with the
+   carousel itself held to the page's content width. */
+.commerce-blog-detail__related-products {
+  margin: var(--spacing-xxbig, 64px) calc(50% - 50vw) 0;
+  padding: 50px max(20px, calc(50vw - 640px)) 40px;
+  border-top: 1px solid #e0e0e0;
+  background: #efefef;
+}
+
+/* Same treatment as the other product slider headings (product-picks). */
+.commerce-blog-detail__product-heading {
+  margin: 0 0 30px;
+  color: #333;
+  font-family: cofo-gothic-variable, sans-serif;
+  font-size: 32px;
+  font-variation-settings: 'wght' 800;
+  font-weight: 400;
+  line-height: 1.1;
+  text-align: center;
+}
+
+@media (max-width: 767px) {
+  .commerce-blog-detail__related-products {
+    padding-top: 30px;
+  }
+
+  .commerce-blog-detail__product-heading {
+    font-size: 22px;
+  }
+}
+
+.commerce-blog-detail__product-carousel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.commerce-blog-detail__product-track {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 15px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.commerce-blog-detail__product-track::-webkit-scrollbar {
+  display: none;
+}
+
+.commerce-blog-detail__product-slide {
+  flex: 0 0 100%;
+  box-sizing: border-box;
+  scroll-snap-align: start;
+}
+
+.commerce-blog-detail__product-nav {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-brand-300, #9e2064);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--color-brand-300, #9e2064);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.commerce-blog-detail__product-nav:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.commerce-blog-detail__product-carousel:not(.is-scrollable) .commerce-blog-detail__product-nav {
+  display: none;
+}
+
+.commerce-blog-detail__product-media {
+  display: block;
+}
+
+.commerce-blog-detail__product-media img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: contain;
+  display: block;
+}
+
+.commerce-blog-detail__product-name {
+  margin: var(--spacing-xsmall, 8px) 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.commerce-blog-detail__product-name a {
+  color: var(--color-text-primary, #1d1d1d);
+  text-decoration: none;
+}
+
+.commerce-blog-detail__product-price {
+  margin: 0;
+  color: var(--color-brand-300, #9e2064);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.commerce-blog-detail__product-add-to-cart {
+  margin-top: var(--spacing-xsmall, 8px);
+  display: flex;
+  justify-content: center;
+}
+
+.commerce-blog-detail__product-add-to-cart .dropin-button {
+  width: 100%;
+}
+
+/* Same "added to cart" toast treatment as the PLP add-to-cart flow
+   (blocks/product-list-page/product-list-page.css's .search__alert). */
+.commerce-blog-detail__product-alert {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: #00000080;
+}
+
+.commerce-blog-detail__product-alert:empty {
+  display: none;
+}
+
+.commerce-blog-detail__product-alert .dropin-in-line-alert {
+  box-shadow: 0 0 3px 0 #20212447;
+  background: #e5efe5;
+  padding: 25px 40px;
+  align-items: center;
+  border-radius: 50px;
+  max-width: 60%;
+  margin: 0 auto;
+  font-size: 14px;
+  display: flex;
+  position: relative;
+  gap: 10px;
+  padding-right: 90px;
+}
+
+.commerce-blog-detail__product-alert .dropin-in-line-alert__actions-container {
+  position: absolute;
+  top: 24px;
+  right: 10px;
+}
+
+.commerce-blog-detail__product-alert a {
+  color: #0b2e13;
+  font-weight: 700;
+}
+
+@media (min-width: 600px) {
+  .commerce-blog-detail__product-slide {
+    flex-basis: calc(50% - 7.5px);
+  }
+}
+
+@media (min-width: 1000px) {
+  .commerce-blog-detail__product-slide {
+    flex-basis: calc(25% - 11.25px);
+  }
+}
+
+/* Product shortcode cards in the post (see ProductShortcodes.js): the
+   product-picks card, shielded from the post's own h3 and link styles, which
+   otherwise blew the name up past its two-line box. One to three sit
+   centred at a fixed width; four or more are a slider. */
+.commerce-blog-detail__product-shortcode {
+  margin: 20px 0 30px;
+}
+
+.commerce-blog-detail__body .commerce-blog-detail__product-shortcode .product-picks__title {
+  height: auto;
+  max-height: 2.6em;
+  margin: 10px 0 0;
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.commerce-blog-detail__body .commerce-blog-detail__product-shortcode .product-picks__title a {
+  color: #666 !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+}
+
+.commerce-blog-detail__product-shortcode .product-picks__list:not(.product-picks__list--slider) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 15px;
+}
+
+.commerce-blog-detail__product-shortcode .product-picks__list:not(.product-picks__list--slider) > .product-picks__card {
+  flex: 0 1 300px;
+}

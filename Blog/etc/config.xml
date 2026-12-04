@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <eighteentech_blog>
+            <general>
+                <enabled>1</enabled>
+                <graphql_endpoint>https://993145-faq-devsushil.adobeio-static.net/api/v1/web/BlogMenuId/blog-graphql</graphql_endpoint>
+                <page_size>10</page_size>
+                <timeout>15</timeout>
+                <excerpt_length>220</excerpt_length>
+            </general>
+            <display>
+                <list_layout>2columns-left</list_layout>
+                <post_layout>2columns-left</post_layout>
+                <show_related_products>1</show_related_products>
+                <show_category_count>1</show_category_count>
+                <show_tags>0</show_tags>
+            </display>
+        </eighteentech_blog>
+    </default>
+</config>

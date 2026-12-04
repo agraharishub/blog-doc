@@ -1,0 +1,46 @@
+<?php
+/** @var \Eighteentec\Blog\Block\RelatedProducts $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$products = $block->getProducts();
+?>
+<?php if (!empty($products)): ?>
+    <section class="blog-post__related blog-related">
+        <h3 class="blog-related__title"><?= $escaper->escapeHtml(__('Related products')) ?></h3>
+        <div class="blog-related__carousel">
+            <ul class="blog-related__track">
+                <?php foreach ($products as $product): ?>
+                    <li class="blog-related__item product-item">
+                        <div class="product-item-info">
+                            <a class="product-item-photo" href="<?= $escaper->escapeUrl($product->getProductUrl()) ?>">
+                                <?= $block->getImage($product, 'related_products_list')->toHtml() ?>
+                            </a>
+                            <div class="product-item-details">
+                                <strong class="product-item-name">
+                                    <a class="product-item-link"
+                                       href="<?= $escaper->escapeUrl($product->getProductUrl()) ?>">
+                                        <?= $escaper->escapeHtml($product->getName()) ?>
+                                    </a>
+                                </strong>
+                                <?= /* @noEscape */ $block->getProductPrice($product) ?>
+                                <?php if ($product->isSaleable()): ?>
+                                    <div class="product-item-actions">
+                                        <form data-role="tocart-form"
+                                              action="<?= $escaper->escapeUrl($block->getAddToCartUrl($product)) ?>"
+                                              method="post">
+                                            <?= /* @noEscape */ $block->getBlockHtml('formkey') ?>
+                                            <button type="submit"
+                                                    class="action tocart primary"
+                                                    title="<?= $escaper->escapeHtmlAttr(__('Add to Cart')) ?>">
+                                                <span><?= $escaper->escapeHtml(__('Add to Cart')) ?></span>
+                                            </button>
+                                        </form>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+    </section>
+<?php endif; ?>

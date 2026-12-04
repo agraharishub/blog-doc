@@ -1,0 +1,76 @@
+<?php
+/** @var \Eighteentec\Blog\Block\Sidebar $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$categories = $block->getCategories();
+$q = $block->getSearchQuery();
+?>
+<div class="block blog-sidebar">
+    <div class="block-content">
+        <form class="blog-search" action="<?= $escaper->escapeUrl($block->getBlogUrl()) ?>" method="get">
+            <label class="label" for="blog-search-input">
+                <span><?= $escaper->escapeHtml(__('Search Blog')) ?></span>
+            </label>
+            <div class="control">
+                <input id="blog-search-input"
+                       type="text"
+                       name="q"
+                       value="<?= $escaper->escapeHtmlAttr($q) ?>"
+                       placeholder="<?= $escaper->escapeHtmlAttr(__('Search any blog…')) ?>"
+                       class="input-text"/>
+                <div class="blog-search__actions">
+                    <button type="submit" class="action search" title="<?= $escaper->escapeHtmlAttr(__('Search')) ?>">
+                        <span><?= $escaper->escapeHtml(__('Search')) ?></span>
+                    </button>
+                    <?php if ($q !== ''): ?>
+                        <a class="action clear" href="<?= $escaper->escapeUrl($block->getBlogUrl()) ?>">
+                            <?= $escaper->escapeHtml(__('Clear')) ?>
+                        </a>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </form>
+
+        <div class="blog-categories">
+            <strong class="block-title"><?= $escaper->escapeHtml(__('Categories')) ?></strong>
+            <?php if (empty($categories)): ?>
+                <p class="empty"><?= $escaper->escapeHtml(__('No categories.')) ?></p>
+            <?php else: ?>
+                <ul class="blog-categories__list">
+                    <li class="<?= $block->getCurrentCategoryId() === '' ? 'active' : '' ?>">
+                        <a href="<?= $escaper->escapeUrl($block->getBlogUrl()) ?>">
+                            <?= $escaper->escapeHtml(__('All')) ?>
+                        </a>
+                    </li>
+                    <?php foreach ($categories as $category): ?>
+                        <li class="<?= $block->isActiveCategory($category) ? 'active' : '' ?>">
+                            <a href="<?= $escaper->escapeUrl($block->getCategoryUrl($category)) ?>">
+                                <?= $escaper->escapeHtml($category['title'] ?? '') ?>
+                                <?php if ($block->isCategoryCountEnabled() && isset($category['blog_count'])): ?>
+                                    <span class="count">(<?= (int)$category['blog_count'] ?>)</span>
+                                <?php endif; ?>
+                            </a>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+        </div>
+
+        <?php $postTags = $block->getPostTags(); ?>
+        <?php if ($block->isTagsEnabled() && !empty($postTags)): ?>
+            <div class="blog-tags">
+                <strong class="block-title"><?= $escaper->escapeHtml(__('Tags')) ?></strong>
+                <ul class="blog-tags__list">
+                    <?php foreach ($postTags as $tag): ?>
+                        <?php $title = (string)($tag['title'] ?? ''); ?>
+                        <?php if ($title === '') { continue; } ?>
+                        <li class="blog-tags__item">
+                            <a class="blog-tags__link" href="<?= $escaper->escapeUrl($block->getTagUrl($title)) ?>">
+                                <?= $escaper->escapeHtml($title) ?>
+                            </a>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>

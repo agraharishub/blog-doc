@@ -1,0 +1,76 @@
+<?php
+/** @var \Eighteentec\Blog\Block\PostList $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$posts = $block->getPosts();
+$mode = $block->getMode();
+$total = $block->getTotalCount();
+$q = $block->getSearchQuery();
+?>
+<div class="eighteentech-blog blog-list blog-list--<?= $escaper->escapeHtmlAttr($mode) ?>">
+    <h1 class="blog-list__title"><?= $escaper->escapeHtml($block->getListTitle()) ?></h1>
+
+    <div class="blog-toolbar">
+        <span class="blog-toolbar__count"><?= $escaper->escapeHtml(__('%1 post(s)', $total)) ?></span>
+        <span class="blog-toolbar__modes">
+            <a class="mode mode-grid <?= $mode === \Eighteentec\Blog\Block\PostList::MODE_GRID ? 'active' : '' ?>"
+               href="<?= $escaper->escapeUrl($block->getModeUrl(\Eighteentec\Blog\Block\PostList::MODE_GRID)) ?>"
+               title="<?= $escaper->escapeHtmlAttr(__('Grid')) ?>">
+                <span><?= $escaper->escapeHtml(__('Grid')) ?></span>
+            </a>
+            <a class="mode mode-list <?= $mode === \Eighteentec\Blog\Block\PostList::MODE_LIST ? 'active' : '' ?>"
+               href="<?= $escaper->escapeUrl($block->getModeUrl(\Eighteentec\Blog\Block\PostList::MODE_LIST)) ?>"
+               title="<?= $escaper->escapeHtmlAttr(__('List')) ?>">
+                <span><?= $escaper->escapeHtml(__('List')) ?></span>
+            </a>
+        </span>
+    </div>
+
+    <?php if (empty($posts)): ?>
+        <p class="blog-list__empty"><?= $escaper->escapeHtml(__('No posts found.')) ?></p>
+    <?php else: ?>
+        <ul class="blog-list__items">
+            <?php foreach ($posts as $post): ?>
+                <?php $url = $block->getPostUrl($post); ?>
+                <li class="blog-card">
+                    <?php if (!empty($post['featured_img'])): ?>
+                        <a class="blog-card__media" href="<?= $escaper->escapeUrl($url) ?>">
+                            <?php $imgAlt = $post['featured_img_alt'] ?? $post['title'] ?? ''; ?>
+                            <img src="<?= $escaper->escapeUrl($post['featured_img']) ?>"
+                                 alt="<?= $escaper->escapeHtmlAttr($imgAlt) ?>"
+                                 loading="lazy"/>
+                        </a>
+                    <?php endif; ?>
+                    <div class="blog-card__body">
+                        <h2 class="blog-card__title">
+                            <a href="<?= $escaper->escapeUrl($url) ?>">
+                                <?= $escaper->escapeHtml($post['title'] ?? '') ?>
+                            </a>
+                        </h2>
+                        <p class="blog-card__meta">
+                            <?php if (!empty($post['author']['name'])): ?>
+                                <span class="blog-card__author">
+                                    <?= $escaper->escapeHtml($post['author']['name']) ?>
+                                </span>
+                            <?php endif; ?>
+                            <?php if (!empty($post['publish_time'])): ?>
+                                <?php $cardDate = $block->formatBlogDate($post['publish_time']); ?>
+                                <span class="blog-card__date"><?= $escaper->escapeHtml($cardDate) ?></span>
+                            <?php endif; ?>
+                        </p>
+                        <?php $excerpt = $block->getExcerpt($post); ?>
+                        <?php if ($excerpt !== ''): ?>
+                            <p class="blog-card__excerpt"><?= $escaper->escapeHtml($excerpt) ?></p>
+                        <?php endif; ?>
+                        <a class="blog-card__more" href="<?= $escaper->escapeUrl($url) ?>">
+                            <?= $escaper->escapeHtml(__('Read more')) ?>
+                        </a>
+                    </div>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+
+        <div class="blog-list__pager">
+            <?= $block->getPagerHtml() ?>
+        </div>
+    <?php endif; ?>
+</div>

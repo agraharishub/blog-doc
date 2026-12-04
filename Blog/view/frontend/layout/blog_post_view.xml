@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="Eighteentec_Blog::css/blog.css"/>
+    </head>
+    <body>
+        <referenceContainer name="sidebar.main">
+            <block class="Eighteentec\Blog\Block\Sidebar"
+                   name="eighteentech.blog.sidebar"
+                   template="Eighteentec_Blog::sidebar.phtml"
+                   cacheable="false"/>
+        </referenceContainer>
+        <referenceContainer name="content">
+            <block class="Eighteentec\Blog\Block\Post"
+                   name="eighteentech.blog.post"
+                   template="Eighteentec_Blog::view.phtml"
+                   cacheable="false">
+                <block class="Eighteentec\Blog\Block\RelatedProducts"
+                       name="eighteentech.blog.related"
+                       as="related"
+                       template="Eighteentec_Blog::related.phtml"/>
+                <block class="Eighteentec\Blog\Block\Comments"
+                       name="eighteentech.blog.comments"
+                       as="comments"
+                       template="Eighteentec_Blog::comments.phtml"
+                       cacheable="false"/>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

@@ -1,0 +1,84 @@
+<?php
+/** @var \Eighteentec\Blog\Block\Comments $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$comments = $block->getComments();
+$count = $block->getCommentCount();
+?>
+<section class="blog-comments" id="comments">
+    <h2 class="blog-comments__title">
+        <?= $escaper->escapeHtml(__('Comments (%1)', $count)) ?>
+    </h2>
+
+    <?php if (empty($comments)): ?>
+        <p class="blog-comments__empty">
+            <?= $escaper->escapeHtml(__('No comments yet. Be the first to share your thoughts!')) ?>
+        </p>
+    <?php else: ?>
+        <ul class="blog-comments__list">
+            <?php foreach ($comments as $comment): ?>
+                <li class="blog-comment">
+                    <p class="blog-comment__meta">
+                        <span class="blog-comment__author">
+                            <?= $escaper->escapeHtml($comment['author_nickname'] ?? '') ?>
+                        </span>
+                        <?php if (!empty($comment['created_at'])): ?>
+                            <span class="blog-comment__date">
+                                <?= $escaper->escapeHtml($block->formatBlogDate($comment['created_at'])) ?>
+                            </span>
+                        <?php endif; ?>
+                    </p>
+                    <p class="blog-comment__text">
+                        <?= $escaper->escapeHtml($comment['text'] ?? '') ?>
+                    </p>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+
+    <div class="blog-comments__form-wrap">
+        <h3 class="blog-comments__form-title"><?= $escaper->escapeHtml(__('Leave a comment')) ?></h3>
+        <form class="blog-comment-form form"
+              action="<?= $escaper->escapeUrl($block->getFormAction()) ?>"
+              method="post"
+              data-mage-init='{"validation": {}}'>
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"/>
+            <input type="hidden" name="post_id" value="<?= $escaper->escapeHtmlAttr($block->getPostId()) ?>"/>
+
+            <div class="field required">
+                <label class="label" for="comment-nickname"><?= $escaper->escapeHtml(__('Name')) ?></label>
+                <div class="control">
+                    <input type="text"
+                           id="comment-nickname"
+                           name="author_nickname"
+                           class="input-text required-entry"/>
+                </div>
+            </div>
+
+            <div class="field">
+                <label class="label" for="comment-email"><?= $escaper->escapeHtml(__('Email')) ?></label>
+                <div class="control">
+                    <input type="email"
+                           id="comment-email"
+                           name="author_email"
+                           class="input-text validate-email"/>
+                </div>
+            </div>
+
+            <div class="field required">
+                <label class="label" for="comment-text"><?= $escaper->escapeHtml(__('Comment')) ?></label>
+                <div class="control">
+                    <textarea id="comment-text"
+                              name="text"
+                              rows="5"
+                              class="input-text required-entry"></textarea>
+                </div>
+            </div>
+
+            <div class="actions-toolbar">
+                <button type="submit" class="action primary submit">
+                    <span><?= $escaper->escapeHtml(__('Post comment')) ?></span>
+                </button>
+            </div>
+        </form>
+    </div>
+</section>

@@ -1,0 +1,67 @@
+<?php
+/** @var \Eighteentec\Blog\Block\Post $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$post = $block->getPost();
+?>
+<div class="eighteentech-blog blog-post">
+    <?php if (empty($post)): ?>
+        <p class="blog-post__empty"><?= $escaper->escapeHtml(__('This post is not available.')) ?></p>
+        <a class="action back" href="<?= $escaper->escapeUrl($block->getBackUrl()) ?>">
+            <?= $escaper->escapeHtml(__('Back to blog')) ?>
+        </a>
+    <?php else: ?>
+        <?php
+        // Hand the post's tags to the sidebar block. The content column renders
+        // before the sidebar (div.sidebar.main is "after main"), so the sidebar
+        // picks these up without re-fetching the post.
+        $sidebarBlock = $block->getLayout()->getBlock('eighteentech.blog.sidebar');
+        if ($sidebarBlock) {
+            $sidebarBlock->setData('post_tags', $post['tags'] ?? []);
+        }
+        ?>
+        <article class="blog-post__article">
+            <?php if (!empty($post['featured_img'])): ?>
+                <figure class="blog-post__media">
+                    <img src="<?= $escaper->escapeUrl($post['featured_img']) ?>"
+                         alt="<?= $escaper->escapeHtmlAttr($post['featured_img_alt'] ?? $post['title'] ?? '') ?>"/>
+                </figure>
+            <?php endif; ?>
+
+            <div class="blog-post__content"><?= /* @noEscape */ ($post['content'] ?? '') ?></div>
+
+            <footer class="blog-post__footer">
+                <p class="blog-post__byline">
+                    <?php if (!empty($post['publish_time'])): ?>
+                        <?php $publishDate = $block->formatBlogDate($post['publish_time']); ?>
+                        <span class="blog-post__date"><?= $escaper->escapeHtml($publishDate) ?></span>
+                    <?php endif; ?>
+                    <?php if (!empty($post['author']['name'])): ?>
+                        <span class="blog-post__author"><?= $escaper->escapeHtml($post['author']['name']) ?></span>
+                    <?php endif; ?>
+                </p>
+
+                <?php if (!empty($post['categories'][0]['title'])): ?>
+                    <p class="blog-post__published-in">
+                        <?= $escaper->escapeHtml(__('Published in %1', $post['categories'][0]['title'])) ?>
+                    </p>
+                <?php endif; ?>
+
+                <a class="action back" href="<?= $escaper->escapeUrl($block->getBackUrl()) ?>">
+                    <?= $escaper->escapeHtml(__('← Back to blog')) ?>
+                </a>
+            </footer>
+        </article>
+
+        <?php $relatedBlock = $block->getChildBlock('related'); ?>
+        <?php if ($relatedBlock && !empty($post['related_products'])): ?>
+            <?php $relatedBlock->setRelated($post['related_products']); ?>
+            <?= /* @noEscape */ $relatedBlock->toHtml() ?>
+        <?php endif; ?>
+
+        <?php $commentsBlock = $block->getChildBlock('comments'); ?>
+        <?php if ($commentsBlock): ?>
+            <?php $commentsBlock->setPostId((string)($post['id'] ?? '')); ?>
+            <?= /* @noEscape */ $commentsBlock->toHtml() ?>
+        <?php endif; ?>
+    <?php endif; ?>
+</div>

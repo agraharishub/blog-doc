@@ -1,0 +1,254 @@
+.eighteentech-blog { padding: 10px 0; }
+
+/* Toolbar with result count + grid/list switch */
+.blog-toolbar { display: flex; align-items: center; justify-content: space-between; margin: 0 0 22px; padding-bottom: 12px; border-bottom: 1px solid #e6e6e6; }
+.blog-toolbar__count { color: #777; font-size: 14px; }
+.blog-toolbar__modes { display: inline-flex; gap: 6px; }
+.blog-toolbar__modes .mode { display: inline-block; width: 34px; height: 34px; border: 1px solid #d6d6d6; border-radius: 4px; text-indent: -9999px; overflow: hidden; position: relative; color: #777; }
+.blog-toolbar__modes .mode.active { border-color: #1979c3; color: #1979c3; }
+.blog-toolbar__modes .mode::before { position: absolute; top: 0; left: 0; width: 100%; height: 100%; text-indent: 0; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+.blog-toolbar__modes .mode-grid::before { content: "\25A6"; }
+.blog-toolbar__modes .mode-list::before { content: "\2630"; }
+
+.blog-list__items { list-style: none; margin: 0; padding: 0; }
+
+/* List view (default stacked) */
+.blog-list--list .blog-list__items { display: grid; gap: 28px; }
+.blog-list--list .blog-card { display: flex; gap: 20px; border-bottom: 1px solid #e6e6e6; padding-bottom: 24px; }
+.blog-list--list .blog-card__media { flex: 0 0 220px; }
+
+/* Grid view */
+.blog-list--grid .blog-list__items { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.blog-list--grid .blog-card { display: flex; flex-direction: column; border: 1px solid #e6e6e6; border-radius: 8px; overflow: hidden; }
+.blog-list--grid .blog-card__media { display: block; }
+.blog-list--grid .blog-card__media img { aspect-ratio: 16 / 10; object-fit: cover; }
+.blog-list--grid .blog-card__body { padding: 16px; }
+.blog-list--grid .blog-card__title { font-size: 18px; }
+
+.blog-card__media img { width: 100%; height: auto; border-radius: 6px; display: block; }
+.blog-card__body { flex: 1; }
+.blog-card__title { margin: 0 0 6px; font-size: 22px; }
+.blog-card__title a { text-decoration: none; }
+.blog-card__meta { color: #777; font-size: 13px; margin: 0 0 10px; }
+.blog-card__meta span + span { margin-left: 12px; }
+.blog-card__excerpt { color: #333; line-height: 1.6; }
+.blog-card__more { display: inline-block; margin-top: 10px; font-weight: 600; }
+
+.blog-list__pager { display: flex; align-items: center; gap: 16px; justify-content: center; margin-top: 32px; }
+.blog-list__page-info { color: #777; }
+
+/* ============================================================
+   Blog post (detail) — editorial single-column layout
+   ============================================================ */
+:root {
+    --blog-accent: #c01e6f;       /* wine pink / magenta */
+    --blog-accent-dark: #9c1659;
+    --blog-ink: #333333;
+    --blog-body: #5a5a5a;
+    --blog-muted: #8a8a8a;
+    --blog-rule: #e3e3e3;
+    --blog-measure: 820px;
+}
+
+/* 2-column layout (sidebar + content), matching the blog list page. The post
+   fills the content column; the column width sets the reading measure. */
+.eighteentech-blog.blog-post { width: 100%; padding: 8px 0 60px; }
+
+/* Full-width post title above the sidebar + content columns (Magento page title,
+   which renders in columns.top), with a rule beneath it like the reference. */
+.blog-post-view .page-title-wrapper {
+    margin: 6px 0 24px; padding-bottom: 18px;
+    border-bottom: 1px solid var(--blog-rule);
+}
+.blog-post-view .page-title,
+.blog-post-view .page-title .base {
+    font-size: 30px; line-height: 1.2; font-weight: 800;
+    color: var(--blog-ink); letter-spacing: -0.01em;
+}
+
+/* Featured image: small thumbnail floated into the top-right corner; the post
+   content flows to the left of and below it. */
+.blog-post__media { float: right; width: 100px; height: 100px; margin: 4px 0 10px 18px; }
+.blog-post__media img { width: 100px; height: 100px; object-fit: cover; border-radius: 6px; display: block; }
+
+/* Body copy: soft grey, airy rhythm. First paragraph (lead) stays normal size,
+   the rest is 1.4rem. */
+.blog-post__content { font-size: 1.4rem; line-height: 1.7; color: var(--blog-body); }
+.blog-post__content > *:first-child { margin-top: 0; }
+.blog-post__content p { margin: 0 0 1.4em; }
+.blog-post__content > p:first-of-type { font-size: 1.6rem; line-height: 1.7; color: var(--blog-ink); font-weight: 600; }
+.blog-post__content h2 { font-size: 26px; font-weight: 600; line-height: 1.3; margin: 1.6em 0 .6em; color: #555; }
+.blog-post__content h3 { font-size: 20px; font-weight: 600; margin: 1.5em 0 .5em; color: #555; }
+.blog-post__content a { color: var(--blog-accent); text-decoration: none; }
+.blog-post__content a:hover { text-decoration: underline; }
+.blog-post__content img { max-width: 100%; height: auto; border-radius: 6px; margin: 1.2em 0; }
+.blog-post__content ul, .blog-post__content ol { margin: 0 0 1.4em; padding-left: 1.4em; }
+.blog-post__content li { margin: 0 0 .5em; }
+.blog-post__content blockquote {
+    margin: 1.6em 0; padding: 4px 0 4px 22px;
+    border-left: 4px solid var(--blog-accent);
+    font-size: 19px; font-style: italic; color: #555;
+}
+
+/* Contain the floated featured image so the footer/related/comments sit below it. */
+.blog-post__article::after { content: ""; display: block; clear: both; }
+
+/* Article footer: byline (date + author) + tags + "Published in" + back link */
+.blog-post__footer { clear: both; margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--blog-rule); }
+.blog-post__byline { color: var(--blog-muted); font-size: 14px; margin: 0 0 12px; }
+.blog-post__byline .blog-post__author { font-weight: 600; color: #555; }
+.blog-post__byline span + span { margin-left: 8px; }
+.blog-post__byline span + span::before { content: "•"; margin-right: 8px; color: #ccc; }
+.blog-post__tags { margin: 0 0 14px; }
+.blog-post__tag { color: var(--blog-accent); margin-right: 12px; font-size: 14px; }
+.blog-post__published-in { color: var(--blog-muted); font-size: 14px; font-style: italic; margin: 0 0 18px; }
+.eighteentech-blog .action.back { display: inline-block; color: var(--blog-accent); font-weight: 600; text-decoration: none; }
+.eighteentech-blog .action.back:hover { color: var(--blog-accent-dark); }
+
+@media (max-width: 768px) {
+    .blog-post-view .page-title, .blog-post-view .page-title .base { font-size: 26px; }
+    .blog-post__content h2 { font-size: 23px; }
+}
+
+/* ============================================================
+   Sidebar: search + categories as separate shadowed cards
+   ============================================================ */
+.blog-sidebar .blog-search,
+.blog-sidebar .blog-categories,
+.blog-sidebar .blog-tags {
+    background: #fff;
+    border: 1px solid var(--blog-rule);
+    border-radius: 12px;
+    padding: 22px 20px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .06);
+}
+.blog-sidebar .blog-categories,
+.blog-sidebar .blog-tags { margin-top: 22px; }
+
+/* Tags card: clickable pills */
+.blog-tags .block-title { display: block; margin: 0 0 14px; font-size: 16px; font-weight: 800; color: var(--blog-ink); }
+.blog-tags__list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.blog-tags__item { margin: 0; }
+.blog-tags__link {
+    display: inline-block; padding: 5px 12px; border-radius: 16px;
+    background: #f4eef1; color: var(--blog-accent); font-size: 13px; text-decoration: none;
+    border: 1px solid transparent; transition: background .15s ease, color .15s ease;
+}
+.blog-tags__link:hover { background: var(--blog-accent); color: #fff; }
+
+/* Search card */
+.blog-sidebar .blog-search .label {
+    display: block; margin: 0 0 14px; padding-bottom: 10px;
+    font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+    color: #444; border-bottom: 1px solid var(--blog-rule);
+}
+.blog-sidebar .blog-search .control { display: flex; flex-direction: column; gap: 12px; margin-top: 0; }
+.blog-sidebar .blog-search .input-text {
+    width: 100%; padding: 10px 16px; box-sizing: border-box;
+    border: 1px solid #d8d2d4; border-radius: 22px; font-size: 14px; background: #fff;
+}
+.blog-sidebar .blog-search .input-text:focus {
+    outline: none; border-color: var(--blog-accent); box-shadow: 0 0 0 2px rgba(192, 30, 111, .12);
+}
+.blog-sidebar .blog-search__actions { display: flex; align-items: center; gap: 14px; }
+.blog-sidebar .blog-search .action.search {
+    white-space: nowrap;
+    background: #fff; color: var(--blog-accent); border: 1px solid var(--blog-accent);
+    border-radius: 22px; padding: 9px 24px; font-weight: 700; cursor: pointer;
+}
+.blog-sidebar .blog-search .action.search:hover { background: var(--blog-accent); color: #fff; }
+.blog-sidebar .blog-search .action.clear {
+    color: var(--blog-muted); font-size: 13px; text-decoration: underline; cursor: pointer;
+}
+.blog-sidebar .blog-search .action.clear:hover { color: var(--blog-accent); }
+
+/* Categories card */
+.blog-categories .block-title { display: block; margin: 0 0 12px; font-size: 16px; font-weight: 800; color: var(--blog-ink); }
+.blog-categories__list { list-style: none; margin: 0; padding: 0; }
+.blog-categories__list li { padding: 8px 0; border-bottom: 1px solid #f1f1f1; }
+.blog-categories__list li:last-child { border-bottom: none; }
+.blog-categories__list a { color: #444; text-decoration: none; }
+.blog-categories__list a:hover { color: var(--blog-accent); }
+.blog-categories__list li.active > a { font-weight: 700; color: var(--blog-accent); }
+.blog-categories__list .count { color: #999; font-size: 12px; }
+
+@media (max-width: 768px) {
+    .blog-list--grid .blog-list__items { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 640px) {
+    .blog-list--list .blog-card { flex-direction: column; }
+    .blog-list--list .blog-card__media { flex-basis: auto; }
+    .blog-list--grid .blog-list__items { grid-template-columns: 1fr; }
+}
+
+/* ============================================================
+   Post detail: related products carousel
+   ============================================================ */
+.blog-related { margin: 44px 0 8px; padding-top: 28px; border-top: 1px solid var(--blog-rule); }
+.blog-related__title { font-size: 22px; font-weight: 800; margin: 0 0 18px; color: var(--blog-ink); }
+.blog-related__carousel { position: relative; }
+.blog-related__track {
+    list-style: none; margin: 0; padding: 4px;
+    display: flex; gap: 18px;
+    overflow-x: auto; scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch; scrollbar-width: thin;
+}
+.blog-related__item {
+    flex: 0 0 auto; width: 210px; scroll-snap-align: start;
+    border: 1px solid var(--blog-rule); border-radius: 10px; padding: 14px; background: #fff;
+    transition: box-shadow .15s ease, transform .15s ease;
+}
+.blog-related__item:hover { box-shadow: 0 6px 18px rgba(0,0,0,.08); transform: translateY(-2px); }
+.blog-related__item .product-item-photo { display: block; margin-bottom: 12px; }
+.blog-related__item .product-item-photo img { width: 100%; height: auto; border-radius: 6px; }
+.blog-related__item .product-item-name { display: block; margin: 0 0 8px; font-size: 14px; line-height: 1.35; }
+.blog-related__item .product-item-link { color: var(--blog-ink); text-decoration: none; }
+.blog-related__item .product-item-link:hover { color: var(--blog-accent); }
+.blog-related__item .price-box { margin: 6px 0 12px; font-weight: 700; }
+.blog-related__item .product-item-actions .action.tocart {
+    width: 100%; background: var(--blog-accent); border-color: var(--blog-accent);
+}
+.blog-related__item .product-item-actions .action.tocart:hover { background: var(--blog-accent-dark); border-color: var(--blog-accent-dark); }
+
+@media (max-width: 640px) {
+    .blog-related__item { width: 160px; }
+}
+
+/* ============================================================
+   Post detail: comments + form
+   ============================================================ */
+.blog-comments { margin: 48px 0 0; padding-top: 30px; border-top: 1px solid var(--blog-rule); }
+.blog-comments__title { font-size: 24px; font-weight: 800; margin: 0 0 22px; color: var(--blog-ink); }
+.blog-comments__empty { color: var(--blog-muted); margin: 0 0 24px; }
+.blog-comments__list { list-style: none; margin: 0 0 36px; padding: 0; }
+.blog-comment { padding: 18px 0; border-bottom: 1px solid var(--blog-rule); }
+.blog-comment__meta { margin: 0 0 6px; font-size: 14px; }
+.blog-comment__author { font-weight: 700; color: var(--blog-ink); }
+.blog-comment__date { color: var(--blog-muted); margin-left: 10px; }
+.blog-comment__date::before { content: "•"; margin-right: 10px; color: #ccc; }
+.blog-comment__text { margin: 0; line-height: 1.7; color: #444; }
+
+.blog-comments__form-wrap {
+    margin-top: 8px; padding: 26px; background: #faf8f9;
+    border: 1px solid var(--blog-rule); border-radius: 12px;
+}
+.blog-comments__form-title { font-size: 20px; font-weight: 800; margin: 0 0 18px; color: var(--blog-ink); }
+.blog-comment-form .field { margin-bottom: 16px; }
+.blog-comment-form label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; color: #444; }
+.blog-comment-form .field.required label::after { content: " *"; color: var(--blog-accent); }
+.blog-comment-form .input-text {
+    width: 100%; padding: 10px 12px; border: 1px solid #d6d0d2; border-radius: 6px;
+    font-size: 15px; background: #fff; box-sizing: border-box;
+}
+.blog-comment-form .input-text:focus { outline: none; border-color: var(--blog-accent); box-shadow: 0 0 0 2px rgba(123,30,59,.12); }
+.blog-comment-form textarea.input-text { resize: vertical; min-height: 120px; }
+.blog-comment-form .actions-toolbar { margin-top: 8px; }
+.blog-comment-form .action.tocart,
+.blog-comment-form .action.submit {
+    background: var(--blog-accent); border-color: var(--blog-accent); color: #fff;
+    padding: 11px 26px; border-radius: 6px; font-weight: 700; cursor: pointer;
+}
+.blog-comment-form .action.submit:hover { background: var(--blog-accent-dark); border-color: var(--blog-accent-dark); }
+/* Magento native (mage/validation) error states */
+.blog-comment-form .input-text.mage-error { border-color: #e02b27; box-shadow: 0 0 0 2px rgba(224, 43, 39, .1); }
+.blog-comment-form .mage-error { color: #e02b27; font-size: 12px; margin-top: 6px; }
