@@ -13,6 +13,7 @@ class Config
     public const XML_ENDPOINT  = 'eighteentech_blog/general/graphql_endpoint';
     public const XML_PAGE_SIZE = 'eighteentech_blog/general/page_size';
     public const XML_TIMEOUT   = 'eighteentech_blog/general/timeout';
+    public const XML_CACHE_LIFETIME = 'eighteentech_blog/general/cache_lifetime';
     public const XML_EXCERPT   = 'eighteentech_blog/general/excerpt_length';
     public const XML_LIST_LAYOUT    = 'eighteentech_blog/display/list_layout';
     public const XML_POST_LAYOUT    = 'eighteentech_blog/display/post_layout';
@@ -76,6 +77,17 @@ class Config
     public function getTimeout($store = null): int
     {
         return max(1, (int)$this->scopeConfig->getValue(self::XML_TIMEOUT, ScopeInterface::SCOPE_STORE, $store));
+    }
+
+    /**
+     * Seconds that blog read responses stay in the Magento cache. 0 = no caching.
+     *
+     * @param null|int|string $store
+     * @return int
+     */
+    public function getCacheLifetime($store = null): int
+    {
+        return max(0, (int)$this->scopeConfig->getValue(self::XML_CACHE_LIFETIME, ScopeInterface::SCOPE_STORE, $store));
     }
 
     /**

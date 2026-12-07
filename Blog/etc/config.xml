@@ -8,6 +8,7 @@
                 <graphql_endpoint>https://993145-faq-devsushil.adobeio-static.net/api/v1/web/BlogMenuId/blog-graphql</graphql_endpoint>
                 <page_size>10</page_size>
                 <timeout>15</timeout>
+                <cache_lifetime>300</cache_lifetime>
                 <excerpt_length>220</excerpt_length>
             </general>
             <display>
