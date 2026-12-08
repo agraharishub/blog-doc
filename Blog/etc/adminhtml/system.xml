@@ -48,7 +48,7 @@
                 <field id="cache_lifetime" translate="label comment" type="text" sortOrder="45"
                        showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Cache Lifetime (seconds)</label>
-                    <comment>How long blog data from the endpoint is kept in the Magento cache, so pages open without waiting for it. New and changed posts and newly approved comments show after at most this time, or right away after Flush Magento Cache. Use 0 to turn caching off.</comment>
+                    <comment>How often blog data is refreshed from the endpoint. Pages always open from the Magento cache; data older than this is refreshed in the background after the page is shown, so new and changed posts appear on a later view. Flush Magento Cache shows them right away (the next view then waits once for the endpoint). Approved comments always show at once. Use 0 to turn caching off (every page then waits for the endpoint). Use 0 to turn caching off.</comment>
                     <validate>validate-digits</validate>
                     <depends><field id="enabled">1</field></depends>
                 </field>

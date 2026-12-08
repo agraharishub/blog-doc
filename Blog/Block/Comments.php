@@ -89,6 +89,16 @@ class Comments extends Template
     }
 
     /**
+     * URL of the live comments endpoint for the current post (called by the browser).
+     *
+     * @return string
+     */
+    public function getLoadUrl(): string
+    {
+        return $this->getUrl('blog/comment/load', ['_query' => ['post_id' => $this->getPostId()]]);
+    }
+
+    /**
      * CommentList payload for the current post (cached for the request).
      *
      * @return array

@@ -17,6 +17,12 @@ class BlogClient
     /** Cache tag of every cached blog response (Flush Magento Cache clears them). */
     public const CACHE_TAG = 'EIGHTEENTEC_BLOG';
 
+    /** Seconds a cached response is kept and served (stale) while it is refreshed in the background. */
+    private const STALE_LIFETIME = 604800;
+
+    /** Seconds one request may hold the refresh lock of an entry. */
+    private const LOCK_LIFETIME = 60;
+
     /** @var Curl */
     private $curl;
     /** @var Config */
@@ -29,24 +35,16 @@ class BlogClient
     private $cache;
     /** @var array[] request-level cache of category lists, keyed by page size */
     private $categoriesCache = [];
-    /** @var array[] request-level cache of approved comments (first page), keyed by post id */
-    private $commentsCache = [];
-    /** @var bool whether stale cache entries are refreshed after the response */
-    private $refreshStale = true;
-    /** @var array[] stale entries to refresh after the response, keyed by cache key */
-    private $refreshQueue = [];
+    /** @var array[] stale entries to refresh after the response is sent, keyed by cache key */
+    private $pending = [];
     /** @var bool */
     private $shutdownRegistered = false;
 
-    /** Seconds a cached response may be served stale while it is refreshed (1 day). */
-    private const STALE_LIMIT = 86400;
-    /** Seconds one request holds the refresh of an entry. */
-    private const REFRESH_LOCK_SECONDS = 60;
-
     /**
-     * Fields of a single post. The post page loads the post, its approved comments and the
-     * sidebar categories in ONE request: every request to the App Builder action costs about
-     * a second of network and gateway time, so separate calls add up quickly.
+     * Fields of a single post. The post page loads the post and the sidebar categories in ONE
+     * request: every request to the App Builder action costs one to three seconds of network
+     * and gateway time, so separate calls add up quickly. Comments are NOT part of it: they
+     * are fetched live (uncached) so a comment shows the moment it is approved.
      */
     private const POST_FIELDS = <<<'GQL'
     id
@@ -63,11 +61,6 @@ class BlogClient
     categories { title identifier }
     tags { title }
     related_products { sku product_id }
-    comment_count
-    comments(page: 1, pageSize: 100) {
-      items { id author_nickname text created_at }
-      total_count
-    }
 GQL;
 
     private const CATEGORY_FIELDS = <<<'GQL'
@@ -94,20 +87,22 @@ GQL;
     /**
      * Execute a GraphQL operation and return the "data" payload.
      *
-     * Reads are cached in the Magento cache and served stale-while-revalidate, so a page view
-     * never waits for the App Builder endpoint once the data has been fetched once:
-     * - fresh (younger than Cache Lifetime): served from the cache;
-     * - stale (older, up to STALE_LIMIT): served from the cache right away, and refreshed after
-     *   the response has been sent to the shopper (see refreshAfterResponse());
-     * - missing: fetched now (the cron job in Cron/WarmCache fills these ahead of shoppers).
-     * Only complete, error-free responses are cached. Mutations pass $cacheable = false.
+     * Reads use stale-while-revalidate caching so a visitor never waits for the App Builder
+     * action once a response has been seen:
+     *  - fresh (younger than the configured Cache Lifetime): served from the Magento cache;
+     *  - stale (older): still served from the cache at once, and refreshed in the background
+     *    after the page has been sent to the browser (see refreshPending());
+     *  - missing (first view, or right after Flush Magento Cache): fetched while the visitor waits.
+     * Entries are kept for STALE_LIFETIME. Only complete, error-free responses are cached, so
+     * a failed refresh keeps serving the last good copy.
      *
      * @param string $query
      * @param array $variables
-     * @param bool $cacheable
+     * @param bool $cacheable false for mutations: always live, never cached
+     * @param bool $forceRefresh fetch live now and store the result (comments AJAX)
      * @return array
      */
-    public function query(string $query, array $variables = [], bool $cacheable = true): array
+    public function query(string $query, array $variables = [], bool $cacheable = true, bool $forceRefresh = false): array
     {
         $endpoint = $this->config->getEndpoint();
         if ($endpoint === '') {
@@ -120,38 +115,124 @@ GQL;
             return $this->fetch($endpoint, $query, $variables) ?? [];
         }
 
-        $key = $this->cacheKey($endpoint, $query, $variables);
-        $entry = $this->readCache($key);
-        if ($entry !== null) {
-            if ($this->refreshStale && time() - $entry['t'] >= $lifetime) {
-                $this->scheduleRefresh($key, $endpoint, $query, $variables);
+        $cacheKey = 'eighteentec_blog_v2_'
+            . hash('sha256', $endpoint . "\n" . $query . "\n" . $this->json->serialize($variables));
+
+        if (!$forceRefresh) {
+            $entry = $this->loadEntry($cacheKey);
+            if ($entry !== null) {
+                if (time() - $entry['t'] >= $lifetime) {
+                    $this->scheduleRefresh($cacheKey, $endpoint, $query, $variables);
+                }
+                return $entry['d'];
             }
-            return $entry['d'];
         }
 
         $data = $this->fetch($endpoint, $query, $variables);
         if ($data === null) {
-            return [];
+            // Live call failed: fall back to the last good copy, if any.
+            $entry = $this->loadEntry($cacheKey);
+            return $entry['d'] ?? [];
         }
-        $this->writeCache($key, $data);
+        $this->saveEntry($cacheKey, $data);
         return $data;
     }
 
     /**
-     * Whether stale cache entries are refreshed. The cron warmer turns this off: it only fills
-     * missing entries, and shoppers' visits keep the visited ones fresh.
+     * Refresh the stale entries queued during this request. Runs at PHP shutdown, after the
+     * response has been flushed to the browser (fastcgi_finish_request), so it adds no delay.
      *
-     * @param bool $refreshStale
      * @return void
      */
-    public function setRefreshStale(bool $refreshStale): void
+    public function refreshPending(): void
     {
-        $this->refreshStale = $refreshStale;
+        if (!$this->pending) {
+            return;
+        }
+        if (function_exists('fastcgi_finish_request')) {
+            fastcgi_finish_request();
+        }
+        ignore_user_abort(true);
+        $pending = $this->pending;
+        $this->pending = [];
+        foreach ($pending as $cacheKey => $job) {
+            try {
+                $data = $this->fetch($job['endpoint'], $job['query'], $job['variables']);
+                if ($data !== null) {
+                    $this->saveEntry($cacheKey, $data);
+                }
+            } catch (\Throwable $e) {
+                $this->logger->error('Eighteentec_Blog: background refresh failed: ' . $e->getMessage());
+            } finally {
+                $this->cache->remove($cacheKey . '_lock');
+            }
+        }
     }
 
     /**
-     * POST the operation to the endpoint. Returns the "data" payload, or null when the request
-     * failed or the response carries errors (null results are never cached).
+     * Queue a background refresh of one stale entry (once per entry across concurrent requests).
+     *
+     * @param string $cacheKey
+     * @param string $endpoint
+     * @param string $query
+     * @param array $variables
+     * @return void
+     */
+    private function scheduleRefresh(string $cacheKey, string $endpoint, string $query, array $variables): void
+    {
+        if (isset($this->pending[$cacheKey])) {
+            return;
+        }
+        $lockKey = $cacheKey . '_lock';
+        if ($this->cache->load($lockKey)) {
+            return; // another request is already refreshing it
+        }
+        $this->cache->save('1', $lockKey, [self::CACHE_TAG], self::LOCK_LIFETIME);
+        $this->pending[$cacheKey] = ['endpoint' => $endpoint, 'query' => $query, 'variables' => $variables];
+        if (!$this->shutdownRegistered) {
+            $this->shutdownRegistered = true;
+            register_shutdown_function([$this, 'refreshPending']);
+        }
+    }
+
+    /**
+     * Cached entry {t: saved-at timestamp, d: data}, or null when missing/unreadable.
+     *
+     * @param string $cacheKey
+     * @return array|null
+     */
+    private function loadEntry(string $cacheKey): ?array
+    {
+        $raw = $this->cache->load($cacheKey);
+        if (!is_string($raw) || $raw === '') {
+            return null;
+        }
+        try {
+            $entry = $this->json->unserialize($raw);
+        } catch (\Throwable $e) {
+            return null;
+        }
+        return is_array($entry) && isset($entry['t'], $entry['d']) && is_array($entry['d']) ? $entry : null;
+    }
+
+    /**
+     * @param string $cacheKey
+     * @param array $data
+     * @return void
+     */
+    private function saveEntry(string $cacheKey, array $data): void
+    {
+        $this->cache->save(
+            $this->json->serialize(['t' => time(), 'd' => $data]),
+            $cacheKey,
+            [self::CACHE_TAG],
+            self::STALE_LIFETIME
+        );
+    }
+
+    /**
+     * One live call to the App Builder action. Returns the "data" payload, or null when the
+     * call failed or returned errors (so it is not cached).
      *
      * @param string $endpoint
      * @param string $query
@@ -184,101 +265,6 @@ GQL;
             $this->logger->error('Eighteentec_Blog: GraphQL request failed: ' . $e->getMessage());
             return null;
         }
-    }
-
-    /**
-     * @param string $endpoint
-     * @param string $query
-     * @param array $variables
-     * @return string
-     */
-    private function cacheKey(string $endpoint, string $query, array $variables): string
-    {
-        return 'eighteentec_blog_' . hash('sha256', $endpoint . "\n" . $query . "\n" . $this->json->serialize($variables));
-    }
-
-    /**
-     * Cache entry as ['t' => fetched-at timestamp, 'd' => data], or null when missing.
-     *
-     * @param string $key
-     * @return array|null
-     */
-    private function readCache(string $key): ?array
-    {
-        $raw = $this->cache->load($key);
-        if ($raw === false || $raw === null || $raw === '') {
-            return null;
-        }
-        $entry = $this->json->unserialize($raw);
-        return is_array($entry) && isset($entry['t'], $entry['d']) && is_array($entry['d']) ? $entry : null;
-    }
-
-    /**
-     * @param string $key
-     * @param array $data
-     * @return void
-     */
-    private function writeCache(string $key, array $data): void
-    {
-        $this->cache->save(
-            $this->json->serialize(['t' => time(), 'd' => $data]),
-            $key,
-            [self::CACHE_TAG],
-            self::STALE_LIMIT
-        );
-    }
-
-    /**
-     * Queue a stale entry for refreshing once the response has been sent. A short lock keeps
-     * concurrent requests from refreshing the same entry together.
-     *
-     * @param string $key
-     * @param string $endpoint
-     * @param string $query
-     * @param array $variables
-     * @return void
-     */
-    private function scheduleRefresh(string $key, string $endpoint, string $query, array $variables): void
-    {
-        $lockKey = $key . '_refreshing';
-        if (isset($this->refreshQueue[$key]) || $this->cache->load($lockKey)) {
-            return;
-        }
-        $this->cache->save('1', $lockKey, [self::CACHE_TAG], self::REFRESH_LOCK_SECONDS);
-        $this->refreshQueue[$key] = [$endpoint, $query, $variables];
-
-        if (!$this->shutdownRegistered) {
-            $this->shutdownRegistered = true;
-            register_shutdown_function([$this, 'refreshAfterResponse']);
-        }
-    }
-
-    /**
-     * Shutdown handler: sends the page to the shopper first (PHP-FPM), then refreshes the queued
-     * stale entries. Not meant to be called directly.
-     *
-     * @return void
-     */
-    public function refreshAfterResponse(): void
-    {
-        if (!$this->refreshQueue) {
-            return;
-        }
-        // Release the session first, or the shopper's next page would wait on its lock.
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            session_write_close();
-        }
-        if (function_exists('fastcgi_finish_request')) {
-            fastcgi_finish_request();
-        }
-        foreach ($this->refreshQueue as $key => [$endpoint, $query, $variables]) {
-            $data = $this->fetch($endpoint, $query, $variables);
-            if ($data !== null) {
-                $this->writeCache($key, $data);
-            }
-            $this->cache->remove($key . '_refreshing');
-        }
-        $this->refreshQueue = [];
     }
 
     /**
@@ -361,8 +347,8 @@ GQL;
     }
 
     /**
-     * Single post with full content + relations, in one request together with its approved
-     * comments and the sidebar categories (both cached for the rest of the request).
+     * Single post with full content + relations, in one request together with the sidebar
+     * categories (cached for the rest of the request).
      *
      * @param string $id
      * @return array
@@ -372,95 +358,63 @@ GQL;
         if ($id === '') {
             return [];
         }
-        $query = 'query($id: ID!, $s: Int) { blog(id: $id) {' . self::POST_FIELDS . '} '
-            . 'blogCategories(page: 1, pageSize: $s) {' . self::CATEGORY_FIELDS . '} }';
-        return $this->loadPost($this->query($query, ['id' => $id, 's' => 100]));
+        $withCategories = !isset($this->categoriesCache[100]);
+        $query = 'query($id: ID!' . ($withCategories ? ', $s: Int' : '') . ') { '
+            . 'blog(id: $id) {' . self::POST_FIELDS . '} '
+            . ($withCategories ? 'blogCategories(page: 1, pageSize: $s) {' . self::CATEGORY_FIELDS . '} ' : '')
+            . '}';
+        $variables = ['id' => $id];
+        if ($withCategories) {
+            $variables['s'] = 100;
+        }
+        $data = $this->query($query, $variables);
+        if (isset($data['blogCategories']['items'])) {
+            $this->categoriesCache[100] = $data['blogCategories']['items'];
+        }
+        return $data['blog'] ?? [];
     }
 
     /**
      * Single enabled post resolved by its url key (identifier). Returns the same shape as getPost().
      *
-     * One request: the post, its approved comments and the sidebar categories. The post URL is
-     * /blog/{categoryIdentifier}/{postIdentifier}; when a category is given, the post must be in
-     * it, so a post is not served under a category it does not belong to.
+     * The deployed schema cannot look a post up by url key, so this resolves it from a light
+     * index of every enabled post (id, url key, category keys), fetched in one request together
+     * with the sidebar categories and kept in the Magento cache. The full post is then loaded
+     * by id (one more request, also cached). The post URL is
+     * /blog/{categoryIdentifier}/{postIdentifier}; when a category is given, the post must be
+     * in it, so a post is not served under a category it does not belong to.
      *
      * @param string $identifier         post url key
      * @param string $categoryIdentifier owning category url key (from the post URL)
+     * @return array
      */
     public function getPostByIdentifier(string $identifier, string $categoryIdentifier = ''): array
     {
         if ($identifier === '') {
             return [];
         }
-        $query = 'query($key: String!, $s: Int) { blog(identifier: $key) {' . self::POST_FIELDS . '} '
-            . 'blogCategories(page: 1, pageSize: $s) {' . self::CATEGORY_FIELDS . '} }';
-        $post = $this->loadPost($this->query($query, ['key' => $identifier, 's' => 100]));
-        if ($post && $categoryIdentifier !== '') {
-            $inCategory = false;
-            foreach ($post['categories'] ?? [] as $category) {
-                if (($category['identifier'] ?? '') === $categoryIdentifier) {
-                    $inCategory = true;
-                    break;
-                }
-            }
-            if (!$inCategory) {
-                return [];
-            }
-        }
-        return $post;
-    }
-
-    /**
-     * Unpacks a post query: caches its comments and the categories, returns the post.
-     *
-     * @param array $data GraphQL "data" payload with "blog" and "blogCategories"
-     * @return array
-     */
-    private function loadPost(array $data): array
-    {
+        // Only light fields: full "content" for every post would exceed the App Builder
+        // action's 1MB response limit ("Response is not valid 'message/http'").
+        $query = 'query($s: Int, $f: BlogFilter) { '
+            . 'blogCategories(page: 1, pageSize: $s) {' . self::CATEGORY_FIELDS . '} '
+            . 'blogs(page: 1, pageSize: 1000, filter: $f) { items { id identifier categories { identifier } } } }';
+        $data = $this->query($query, ['s' => 100, 'f' => ['is_active' => true]]);
         if (isset($data['blogCategories']['items'])) {
             $this->categoriesCache[100] = $data['blogCategories']['items'];
         }
-        $post = $data['blog'] ?? [];
-        if (!$post) {
-            return [];
-        }
-        if (isset($post['comments'])) {
-            $this->commentsCache[(string)$post['id']] = $post['comments'];
-            unset($post['comments']);
-        }
-        return $post;
-    }
-
-    /**
-     * Url keys of every enabled post, read live (never cached), for the cache warmer.
-     *
-     * @param int $maxPages pages of 100 to read at most
-     * @return string[]
-     */
-    public function getPostIdentifiers(int $maxPages = 10): array
-    {
-        $query = <<<'GQL'
-query($p: Int) {
-  blogs(page: $p, pageSize: 100, filter: {is_active: true}) {
-    items { identifier }
-    total_pages
-  }
-}
-GQL;
-        $identifiers = [];
-        for ($page = 1; $page <= $maxPages; $page++) {
-            $data = $this->query($query, ['p' => $page], false);
-            foreach ($data['blogs']['items'] ?? [] as $item) {
-                if (($item['identifier'] ?? '') !== '') {
-                    $identifiers[] = (string)$item['identifier'];
+        foreach ($data['blogs']['items'] ?? [] as $item) {
+            if (($item['identifier'] ?? '') !== $identifier) {
+                continue;
+            }
+            if ($categoryIdentifier !== '') {
+                $keys = array_column($item['categories'] ?? [], 'identifier');
+                if (!in_array($categoryIdentifier, $keys, true)) {
+                    continue;
                 }
             }
-            if ($page >= (int)($data['blogs']['total_pages'] ?? 0)) {
-                break;
-            }
+            return $this->getPost((string)($item['id'] ?? ''));
         }
-        return array_values(array_unique($identifiers));
+        return [];
     }
 
     /**
@@ -469,21 +423,21 @@ GQL;
      * Only status 1 (approved) comments are returned; freshly posted comments are
      * created with status 2 (pending) and stay hidden until moderated.
      *
+     * The page renders the cached list (instant); the browser then calls
+     * /blog/comment/load, which passes $live = true to read the list live and store it, so a
+     * comment appears the moment it is approved in the App Builder admin, with no cache flush.
+     *
      * @param string $postId
      * @param int $page
      * @param int $pageSize
+     * @param bool $live read live from the App Builder action (and refresh the cache)
      * @return array
      */
-    public function getComments(string $postId, int $page = 1, int $pageSize = 100): array
+    public function getComments(string $postId, int $page = 1, int $pageSize = 100, bool $live = false): array
     {
         if ($postId === '') {
             return ['items' => [], 'total_count' => 0];
         }
-        // Already loaded with the post (first page of 100 approved comments).
-        if ($page === 1 && $pageSize === 100 && isset($this->commentsCache[$postId])) {
-            return $this->commentsCache[$postId];
-        }
-
         $query = <<<'GQL'
 query($postId: ID!, $page: Int, $pageSize: Int, $status: Int) {
   comments(postId: $postId, page: $page, pageSize: $pageSize, status: $status) {
@@ -502,7 +456,7 @@ GQL;
             'page' => $page,
             'pageSize' => $pageSize,
             'status' => 1,
-        ]);
+        ], true, $live);
         return $data['comments'] ?? ['items' => [], 'total_count' => 0];
     }
 

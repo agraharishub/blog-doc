@@ -59,6 +59,14 @@ class Router implements RouterInterface
 
         $segments = array_slice($parts, 1);
 
+        // Live comments JSON: /blog/comment/load. Dispatched here rather than by the standard
+        // router so it works without regenerating the compiled action list (setup:di:compile).
+        if ($segments === ['comment', 'load']) {
+            $request->setRouteName('blog')->setModuleName('blog');
+            $request->setControllerName('comment')->setActionName('load');
+            return $this->actionFactory->create(\Eighteentec\Blog\Controller\Comment\Load::class);
+        }
+
         // Nothing after /blog, or a literal controller route -> let the standard router handle it.
         if (count($segments) === 0 || in_array($segments[0], self::RESERVED, true)) {
             return null;

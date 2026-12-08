@@ -5,10 +5,11 @@ $comments = $block->getComments();
 $count = $block->getCommentCount();
 ?>
 <section class="blog-comments" id="comments">
-    <h2 class="blog-comments__title">
+    <h2 class="blog-comments__title" data-role="blog-comments-title">
         <?= $escaper->escapeHtml(__('Comments (%1)', $count)) ?>
     </h2>
 
+    <div data-role="blog-comments-body">
     <?php if (empty($comments)): ?>
         <p class="blog-comments__empty">
             <?= $escaper->escapeHtml(__('No comments yet. Be the first to share your thoughts!')) ?>
@@ -34,6 +35,7 @@ $count = $block->getCommentCount();
             <?php endforeach; ?>
         </ul>
     <?php endif; ?>
+    </div>
 
     <div class="blog-comments__form-wrap">
         <h3 class="blog-comments__form-title"><?= $escaper->escapeHtml(__('Leave a comment')) ?></h3>
@@ -82,3 +84,55 @@ $count = $block->getCommentCount();
         </form>
     </div>
 </section>
+<script>
+    /* The page shows the cached comments at once; this swaps in the live approved list. */
+    require(['jquery'], function ($) {
+        var $section = $('#comments'),
+            labels = {
+                title: <?= /* @noEscape */ json_encode((string)__('Comments (%1)')) ?>,
+                empty: <?= /* @noEscape */ json_encode((string)__('No comments yet. Be the first to share your thoughts!')) ?>
+            };
+
+        function el(tag, cls, text) {
+            var node = document.createElement(tag);
+            node.className = cls;
+            if (text !== undefined) {
+                node.textContent = text;
+            }
+            return node;
+        }
+
+        $.ajax({
+            url: <?= /* @noEscape */ json_encode($block->getLoadUrl()) ?>,
+            type: 'GET',
+            dataType: 'json',
+            cache: false,
+            global: false
+        }).done(function (res) {
+            var body, list;
+            if (!res || !res.ok) {
+                return;
+            }
+            $section.find('[data-role="blog-comments-title"]').text(labels.title.replace('%1', res.total_count));
+            body = $section.find('[data-role="blog-comments-body"]').empty();
+            if (!res.items.length) {
+                body.append(el('p', 'blog-comments__empty', labels.empty));
+                return;
+            }
+            list = el('ul', 'blog-comments__list');
+            res.items.forEach(function (c) {
+                var li = el('li', 'blog-comment'),
+                    meta = el('p', 'blog-comment__meta');
+                meta.appendChild(el('span', 'blog-comment__author', c.author));
+                if (c.date) {
+                    meta.appendChild(document.createTextNode(' '));
+                    meta.appendChild(el('span', 'blog-comment__date', c.date));
+                }
+                li.appendChild(meta);
+                li.appendChild(el('p', 'blog-comment__text', c.text));
+                list.appendChild(li);
+            });
+            body.append(list);
+        });
+    });
+</script>

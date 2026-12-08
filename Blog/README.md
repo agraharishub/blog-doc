@@ -167,7 +167,18 @@ These are non-obvious and easy to break — read before changing routing or the 
 
 7. **Comments are moderated.** `addComment` stores `status: 2` (pending); the list
    query only returns `status: 1` (approved). New comments won't show until approved
-   in the App Builder admin.
+   in the App Builder admin. The page renders the cached comment list, then the browser
+   calls `/blog/comment/load?post_id=…` (`Controller/Comment/Load.php`), which reads the
+   list live and swaps it in, so an approved comment shows on the next view with no flush.
+   That URL is dispatched by `Controller/Router.php`, so it works in production mode
+   without `setup:di:compile`.
+
+9. **Pages never wait for App Builder once data is cached (stale-while-revalidate).**
+   `BlogClient::query()` keeps responses for 7 days. Younger than the Cache Lifetime:
+   served as is. Older: still served at once, and refreshed after the response has been
+   sent (`fastcgi_finish_request()` in a shutdown function; a cache lock stops concurrent
+   requests refreshing the same entry). Only a missing entry (first view, or right after
+   Flush Magento Cache) waits for the action. A failed refresh keeps the last good copy.
 
 8. **Sidebar gets post tags without an extra fetch.** The content column renders
    before the sidebar (`div.sidebar.main` is `after="main"`), so `view.phtml` hands
@@ -192,8 +203,8 @@ These are non-obvious and easy to break — read before changing routing or the 
   runtime latency is variable and dominates TTFB.
 - `getCategories()` is **memoized per request** (`Model/BlogClient.php`) so the post
   category, sidebar, and breadcrumb share one fetch.
-- The blocks are `cacheable="false"`. For production, consider enabling Full Page
-  Cache for blog pages (with a TTL / proper invalidation) — that's the biggest win.
+- The blocks are `cacheable="false"`, so blog pages skip Full Page Cache; they are fast
+  because of the stale-while-revalidate data cache (see note 9).
 
 ---
 
