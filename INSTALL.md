@@ -10,11 +10,11 @@ Follow these steps in order:
 3. [Deploy the app](#3-deploy-the-app) from Adobe Exchange
 4. [Install it in Commerce](#4-install-it-in-commerce)
 5. [Show the blog on your storefront](#5-show-the-blog-on-your-storefront)
-6. [Write your first post](#6-write-your-first-post)
+6. [Write your first post](#6-write-your-first-post), and [move an existing blog in](#61-move-an-existing-blog-in)
 7. [Check it works](#7-check-it-works)
 
 If something goes wrong, see [Troubleshooting](#8-troubleshooting). To update, remove or review data handling, see
-[Updating](#9-updating), [Uninstall](#10-uninstall) and [Privacy](#11-privacy).
+[Updating](#9-updating), [Uninstall and data deletion](#10-uninstall) and [Privacy](#11-privacy).
 
 ---
 
@@ -100,8 +100,6 @@ In Commerce Admin, go to **Apps → App Management**.
    - **Database Region**: choose it first. It cannot be changed after installing
    - **Commerce API Base URL**: from [1.3](#13-have-these-ready)
    - **Legacy Media URL**: leave empty (only needed when importing posts from an old store)
-   - **Preview Stylesheet URLs** (optional): comma-separated `https://` URLs of your storefront's Page Builder and theme
-     CSS, so the post preview in **Apps → Blog** looks like your store. Leave empty to preview unstyled
 3. Click **Save**
 4. Click **Install** and wait until the card shows **Installed** (up to 2 minutes)
 
@@ -296,15 +294,48 @@ You don't need to add anything to the HTML Head. The module loads everything its
 1. Go to **Apps → Blog**
 2. In **Categories**, add a category
 3. In **Authors**, add an author
-4. In **Blog Posts**, add a post with that category and author, set it to **Enabled** and click **Save**
+4. In **Blog Posts**, click **Add New**, add a post with that category and author, turn on **Enable Post** and click
+   **Create**
 
 If products and categories don't load in the post editor, the Commerce API Base URL is wrong (see
 [Troubleshooting](#8-troubleshooting)).
 
-**Moving an old blog in?** Use **Import CSV** on each tab in this order: Authors → Categories → Tags → Posts. Click
-**Export CSV** first to see the column format.
-
 Open your storefront's `/blog` page. Your post should now show there.
+
+What the storefront shows:
+
+- A post shows when it is **Enabled** and today is between its **Publish Date** and **End Date** (both optional,
+  both days included, in UTC). A post with a future publish date appears on that day
+- Only **Enabled** categories and authors are listed
+- Only **Approved** comments are shown. Author and commenter email addresses are never shown
+
+Images you upload in the editor can be JPEG, PNG, GIF, WebP or AVIF, up to 1 MB each. SVG files are not accepted.
+
+### 6.1 Move an Existing Blog In
+
+Optional. Only needed if you are moving posts from another blog, such as a Magefan blog on Magento.
+
+1. **Import the data.** On each tab, open **Actions ▾** and click **Import CSV**, in this order: Authors →
+   Categories → Tags → Blog Posts → Comments. Click **Export CSV** first to see the column format. Rows are matched by their original id
+   (`legacy_id`) or URL key, so you can import the same file again to update it
+2. **Point old images at their new home.** Imported posts often reference images by relative paths such as
+   `magefan_blog/photo.jpg`. In **App Management → Configure**, set **Legacy Media URL** to the base URL those paths
+   should be resolved against (for example your old store's `https://<store>/media`), save, and import again
+3. **Optional: copy the old images into the app.** A developer with the app's source code and the Adobe I/O CLI can
+   upload a folder of images so they keep their relative paths:
+
+   ```bash
+   export BLOG_IMS_TOKEN=$(aio login -b)
+   node scripts/uploadLocalImages.js magefan_blog
+   ```
+
+   Files that were already uploaded are skipped. Then set **Legacy Media URL** to the uploaded files' base URL, which
+   the script prints
+4. **Optional: turn related product ids into SKUs.** If imported posts list related products by Magento product id,
+   open **Blog Posts → Actions ▾ → Related → SKU**, enter the old store's **Magento Base URL** (for example
+   `https://your-store.com`; it must be `https://`) and a Magento integration token as **Bearer Token**, check the
+   result with **Preview SKUs**, then click **Update all posts**. The token is used for that request only
+   and is never stored
 
 ---
 
@@ -323,22 +354,26 @@ Open your storefront's `/blog` page. Your post should now show there.
 | Problem                                              | Fix                                                                                     |
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | App not listed in App Management                     | In Adobe Exchange → Manage, check the app is **Deployed** in the same organization      |
-| **Partially Installed**, or "No database region"     | In **Configure**, choose the Database Region, save, and click **Install** again         |
-| "Database Region is locked to '…'"                   | The database already exists in that region. Set the field back to that region           |
+| **Partially Installed**, or "No blog database region selected yet" | In **Configure**, choose the Database Region, save, and click **Install** again         |
+| "The blog database is locked to region '…'"          | The database already exists in that region. Set the field back to that region           |
 | No **Apps → Blog** menu                              | Make sure the card says **Installed**, then reload Commerce Admin. On PaaS 2.4.5 to 2.4.7, the menu needs Admin UI SDK 5.2.0 or later ([1.1](#11-system-requirements)) |
 | "Not signed in" on the Blog page                     | Open the blog from **Apps → Blog** inside Commerce Admin, not from a direct link        |
 | Products don't load in the post editor               | The API Base URL must end with `/` and must not be the Admin URL. Wait 5 minutes after saving |
 | Endpoint returns **403**                             | The app is not installed or not associated. Redo section 4                                |
 | A Blog page shows **401**                            | Your Admin session has expired. Reload Commerce Admin and open **Apps → Blog** again     |
-| Storefront shows no posts                            | Check the post is **Enabled** and the endpoint URL matches 5.1                          |
+| Storefront shows no posts                            | Check the post is **Enabled**, its Publish Date is not in the future and its End Date has not passed, and the endpoint URL matches 5.1 |
+| Image upload fails                                   | Use JPEG, PNG, GIF, WebP or AVIF, up to 1 MB. SVG is not accepted                      |
+| Export download link doesn't work                    | Export links expire after 1 hour. Click **Export CSV** again                           |
+| Storefront says "Too many comments"                  | Each visitor can post 5 comments every 10 minutes. Wait and try again                  |
+| Related → SKU says the URL must be public https       | Use the store's public `https://` address. Local and private network addresses are refused |
 | EDS: "Page not found" on `/blog`                      | `applyBlogRoute(main)` must be in `scripts/scripts.js` before `decorateMain(main)` (5.2 step 3) |
-| EDS: console says `blog-endpoint is not set`         | Add `blog-endpoint` to `config.json` under `public` → `default` (5.2 step 2)            |
+| EDS: console says ``blog: `blog-endpoint` is not set in config.json`` | Add `blog-endpoint` to `config.json` under `public` → `default` (5.2 step 2)            |
 | PaaS storefront shows the wrong posts, or none       | Add `?blog_store=paas` to the endpoint                                                  |
 | Luma: `Module 'Eighteentec_Blog' was not found`     | `registration.php` must be at `app/code/Eighteentec/Blog/registration.php`             |
 | Luma: `/blog` gives 404 or no **Blog** menu link     | Run the commands in 5.3 Luma step 2, set **Enable Blog** to Yes, flush the cache   |
 | A comment doesn't show on the storefront             | New comments are *Pending*. Approve them in the **Comments** tab                        |
 
-Still stuck? Contact 18th DigiTech at `<support email>` with: SaaS or PaaS, your Commerce version, the app version
+Still stuck? Contact 18th DigiTech at [support@18dapps.com](mailto:support@18dapps.com) with: SaaS or PaaS, your Commerce version, the app version
 (on the App Management card), and the exact error message or a screenshot.
 
 ---
@@ -357,11 +392,55 @@ Your posts and settings are kept.
      `bin/magento setup:upgrade && bin/magento cache:flush`
 2. In **Apps → App Management**, click **Uninstall** on the Blog card, then **Unassociate**
 
-Your blog content is **kept**. If you reinstall in the same workspace, it is all still there. To delete it for good,
-contact 18th DigiTech support.
+Your blog content is **kept**. If you reinstall in the same workspace, it is all still there.
+
+### 10.1 Delete Your Blog Data
+
+To delete the blog content yourself, do this **before** uninstalling:
+
+1. Open **Apps → Blog**
+2. On each tab, in this order: Comments → Blog Posts → Tags → Authors → Categories, open **Actions ▾**, click
+   **Delete All** and confirm. This cannot be undone, so click **Export CSV** first if you may need the data
+3. If one installation serves both a SaaS and a PaaS store, repeat this in the Admin of each store. Each store's
+   content is deleted separately
+
+Also deleted or removed automatically:
+
+- **CSV exports** are deleted 24 hours after they are created
+- **Images** you uploaded stay at their public URLs. To have them removed, contact
+  [support@18dapps.com](mailto:support@18dapps.com)
+
+A developer with access to the workspace can instead clear a store's data in one step with the Adobe I/O CLI:
+
+```bash
+aio rt action invoke BlogMenuId/blog-reset -p confirm RESET -p dropCurrent true -r                  # SaaS store
+aio rt action invoke BlogMenuId/blog-reset -p confirm RESET -p dropCurrent true -p blog_store paas -r  # PaaS store
+```
 
 ## 11. Privacy
 
-- Blog data is stored in the region you chose and never moved
-- The app signs in to Commerce with Adobe IMS. You never enter Commerce passwords
-- Comments store the name and email the commenter types in
+**Where data is stored.** All blog data is stored in an App Builder Database in your own Adobe organization, in the
+region you chose. It is never moved to another region and is not sent to 18th DigiTech or any other third party.
+
+**What is stored:**
+
+- Blog content: posts, categories, authors, tags and their settings
+- For authors: name, email, role, biography and image
+- For comments: the nickname, email and text the commenter enters, the Commerce customer id if the storefront sends
+  one, and a one-way hash of the commenter's IP address, used only to limit how often comments can be posted
+
+**What is public.** The storefront endpoint needs no login, so anyone can read what it returns: enabled posts within
+their publish dates, enabled categories and authors (without email), and approved comments (nickname and text only,
+without email or customer id). Images you upload are served from public URLs.
+
+**What stays private.** Draft, disabled and scheduled posts, pending and rejected comments, and all email addresses
+are only visible in **Apps → Blog**. CSV exports are stored privately, downloaded through a link that expires after
+1 hour, and deleted after 24 hours.
+
+**Access to Commerce.** The app signs in to Commerce with Adobe IMS: on SaaS with the app's own service credential,
+on PaaS with the session of the admin who opened **Apps → Blog**. It only reads store views, customer groups and
+products (for the related-products search). You never enter Commerce passwords. The only credential you may ever
+type is a Magento integration token in the optional **Related → SKU** tool ([6.1](#61-move-an-existing-blog-in));
+it is used for that request only and is never stored or logged.
+
+**Deleting data.** See [10.1 Delete your blog data](#101-delete-your-blog-data).

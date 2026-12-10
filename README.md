@@ -10,7 +10,7 @@ To install it, see [INSTALL.md](INSTALL.md).
 - **Blog in Commerce Admin.** Manage everything under **Apps → Blog**: posts, categories, authors, tags and comments. No separate login and no extra admin to maintain
 - **Rich post editor.** Visual and HTML modes, images, featured image, short and full content, publish and end dates
 - **Linked to your catalog.** Pick related products for each post straight from your Commerce catalog. The storefront shows them as product cards under the post
-- **Targeting.** Limit posts, categories, authors and tags to store views, and posts to customer groups
+- **Store view and customer group fields.** Tag posts, categories, authors and tags with store views, and posts with customer groups, for example to keep the values from a Magefan blog you move in. The ready-made storefront shows every enabled post to all shoppers; a custom storefront can read each item's store views (`store_ids`) from the GraphQL endpoint and filter by them
 - **SEO-ready.** URL key (generated from the title when left blank), meta title, meta description and meta keywords on every post
 - **Comment moderation.** Readers comment from the storefront. Comments wait as *Pending* until you approve them, and you can reply from the Admin
 - **Import and export.** CSV import and export on every tab, so you can move an existing blog in
