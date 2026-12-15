@@ -11,6 +11,9 @@
                         </resource>
                     </resource>
                 </resource>
+                <resource id="Eighteentec_Blog::blog" title="App Builder Blog" sortOrder="100">
+                    <resource id="Eighteentec_Blog::cache_clean" title="Refresh storefront blog cache" sortOrder="10"/>
+                </resource>
             </resource>
         </resources>
     </acl>

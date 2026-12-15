@@ -90,27 +90,15 @@ class PostList extends Template
     /**
      * The active category.
      *
-     * Resolved from the url key (cat_key) or legacy id param (cat).
-     * Returns [] when no category is selected.
+     * Resolved from the url key (cat_key) or legacy id param (cat), using the categories
+     * loaded together with the posts (no separate request).
+     * Returns [] when no category is selected or it was not found.
      *
      * @return array
      */
     public function getCurrentCategory(): array
     {
-        if ($this->category === null) {
-            $this->category = [];
-            $key = trim((string)$this->getRequest()->getParam('cat_key'));
-            $id = trim((string)$this->getRequest()->getParam('cat'));
-            if ($key !== '' || $id !== '') {
-                foreach ($this->client->getCategories() as $c) {
-                    if (($key !== '' && ($c['identifier'] ?? '') === $key)
-                        || ($id !== '' && (string)($c['id'] ?? '') === $id)) {
-                        $this->category = $c;
-                        break;
-                    }
-                }
-            }
-        }
+        $this->loadListing();
         return $this->category;
     }
 
@@ -154,17 +142,49 @@ class PostList extends Template
      */
     public function getResult(): array
     {
-        if ($this->result === null) {
-            $this->result = $this->client->getPosts(
-                $this->getCurrentPage(),
-                $this->getPageSize(),
-                [
-                    'title' => $this->getSearchQuery(),
-                    'category_id' => $this->getCategoryId(),
-                ]
-            );
-        }
+        $this->loadListing();
         return $this->result;
+    }
+
+    /**
+     * Load the page's posts and the categories in one request (once per request).
+     *
+     * @return void
+     */
+    private function loadListing(): void
+    {
+        if ($this->result !== null) {
+            return;
+        }
+        $key = trim((string)$this->getRequest()->getParam('cat_key'));
+        $id = $key === '' ? trim((string)$this->getRequest()->getParam('cat')) : '';
+        $filter = ['title' => $this->getSearchQuery()];
+        if ($id !== '') {
+            $filter['category_id'] = $id;
+        }
+        $this->result = $this->client->getListing($this->getCurrentPage(), $this->getPageSize(), $filter, $key);
+
+        // Categories were fetched with the posts (cached for the request: no extra call).
+        $this->category = [];
+        if ($key !== '' || $id !== '') {
+            foreach ($this->client->getCategories() as $c) {
+                if (($key !== '' && ($c['identifier'] ?? '') === $key)
+                    || ($id !== '' && (string)($c['id'] ?? '') === $id)) {
+                    $this->category = $c;
+                    break;
+                }
+            }
+            if (!$this->category) {
+                // Unknown or disabled category: an empty listing, never every post.
+                $this->result = [
+                    'items' => [],
+                    'total_count' => 0,
+                    'page' => $this->getCurrentPage(),
+                    'page_size' => $this->getPageSize(),
+                    'total_pages' => 0,
+                ];
+            }
+        }
     }
 
     /**

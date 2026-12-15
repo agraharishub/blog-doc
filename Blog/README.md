@@ -59,7 +59,7 @@ php bin/magento setup:static-content:deploy   # production mode only
 | Field | Description | Default |
 |-------|-------------|---------|
 | Enable Blog | Storefront blog + top-menu link on/off. | Yes |
-| GraphQL Endpoint URL | App Builder blog GraphQL action / API Mesh endpoint. | pre-filled |
+| GraphQL Endpoint URL | App Builder blog GraphQL action / API Mesh endpoint, e.g. `https://<your-namespace>.adobeioruntime.net/api/v1/web/BlogMenuId/blog-graphql?blog_store=paas`. | empty (required) |
 | Posts Per Page | Listing page size / pagination. | 10 |
 | Listing Excerpt Length | Max chars of the listing excerpt (0 = no limit). | 220 |
 | Request Timeout (seconds) | Max wait for the GraphQL endpoint. | 15 |
@@ -179,6 +179,17 @@ These are non-obvious and easy to break — read before changing routing or the 
    sent (`fastcgi_finish_request()` in a shutdown function; a cache lock stops concurrent
    requests refreshing the same entry). Only a missing entry (first view, or right after
    Flush Magento Cache) waits for the action. A failed refresh keeps the last good copy.
+
+10. **Changes show at once: the app clears the blog cache.** After every save, import or
+    delete in the App Builder admin, the app calls `POST /rest/V1/eighteentec-blog/cache/clean`
+    (`Api/CacheManagementInterface`, `etc/webapi.xml`) with the admin user's token. It clears
+    only the `EIGHTEENTEC_BLOG` cache tag. The admin role needs the ACL resource
+    `Eighteentec_Blog::cache_clean` (**App Builder Blog → Refresh storefront blog cache**).
+
+11. **One request per listing page.** `BlogClient::getListing()` loads the posts and the
+    sidebar categories in one GraphQL request; a category page passes its url key as
+    `filter: { category_identifier }`, so it needs no categories request first. Against an
+    App Builder app without that filter it falls back to the categories request plus posts.
 
 8. **Sidebar gets post tags without an extra fetch.** The content column renders
    before the sidebar (`div.sidebar.main` is `after="main"`), so `view.phtml` hands

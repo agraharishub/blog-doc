@@ -21,7 +21,7 @@
                 <field id="graphql_endpoint" translate="label comment" type="text" sortOrder="20"
                        showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>GraphQL Endpoint URL</label>
-                    <comment>App Builder blog GraphQL action / API Mesh endpoint.</comment>
+                    <comment><![CDATA[App Builder blog GraphQL action / API Mesh endpoint.<br/>Example: <code>https://&lt;your-namespace&gt;.adobeioruntime.net/api/v1/web/BlogMenuId/blog-graphql?blog_store=paas</code>]]></comment>
                     <validate>required-entry validate-url</validate>
                     <depends><field id="enabled">1</field></depends>
                 </field>
@@ -48,7 +48,7 @@
                 <field id="cache_lifetime" translate="label comment" type="text" sortOrder="45"
                        showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Cache Lifetime (seconds)</label>
-                    <comment>How often blog data is refreshed from the endpoint. Pages always open from the Magento cache; data older than this is refreshed in the background after the page is shown, so new and changed posts appear on a later view. Flush Magento Cache shows them right away (the next view then waits once for the endpoint). Approved comments always show at once. Use 0 to turn caching off (every page then waits for the endpoint). Use 0 to turn caching off.</comment>
+                    <comment>Pages always open from the Magento cache. Changes saved in the App Builder blog admin clear it automatically (the admin user's role needs the "App Builder Blog &gt; Refresh storefront blog cache" resource), so a long lifetime such as 3600 is safe. Data older than this is also refreshed in the background after the page is shown. Approved comments always show at once. Use 0 to turn caching off (every page then waits for the endpoint).</comment>
                     <validate>validate-digits</validate>
                     <depends><field id="enabled">1</field></depends>
                 </field>

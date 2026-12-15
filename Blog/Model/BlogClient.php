@@ -68,6 +68,25 @@ GQL;
     total_count
 GQL;
 
+    /** Fields of a listing page (BlogList). */
+    private const LIST_FIELDS = <<<'GQL'
+    items {
+      id
+      title
+      identifier
+      featured_img
+      featured_img_alt
+      display_content
+      publish_time
+      author { name }
+      categories { title identifier }
+    }
+    total_count
+    page
+    page_size
+    total_pages
+GQL;
+
     /**
      * @param Curl $curl
      * @param Config $config
@@ -277,42 +296,96 @@ GQL;
      */
     public function getPosts(int $page, int $pageSize, array $filter = []): array
     {
-        $filter = array_merge(['is_active' => true], array_filter(
+        $query = 'query($p: Int, $s: Int, $filter: BlogFilter) { '
+            . 'blogs(page: $p, pageSize: $s, sort: {field: "publish_time", direction: "desc"}, filter: $filter) {'
+            . self::LIST_FIELDS . '} }';
+        $data = $this->query($query, ['p' => $page, 's' => $pageSize, 'filter' => $this->listFilter($filter)]);
+        return $data['blogs'] ?? $this->emptyList($page, $pageSize);
+    }
+
+    /**
+     * Listing page: posts and the sidebar categories in ONE request (the categories are kept
+     * for the rest of the request, so the sidebar and breadcrumbs make no call of their own).
+     *
+     * A category given by url key ($categoryKey) is resolved by the App Builder action
+     * (filter category_identifier), so no categories request is needed first. Against an
+     * older App Builder app without that filter, falls back to resolving it here.
+     *
+     * @param int $page
+     * @param int $pageSize
+     * @param array $filter optional BlogFilter fields (title, category_id, ...)
+     * @param string $categoryKey category url key, or '' for all posts
+     * @return array BlogList shape
+     */
+    public function getListing(int $page, int $pageSize, array $filter = [], string $categoryKey = ''): array
+    {
+        $filter = $this->listFilter($filter);
+        if ($categoryKey !== '') {
+            $filter['category_identifier'] = $categoryKey;
+        }
+        $withCategories = !isset($this->categoriesCache[100]);
+        $query = 'query($p: Int, $s: Int, $filter: BlogFilter' . ($withCategories ? ', $cs: Int' : '') . ') { '
+            . 'blogs(page: $p, pageSize: $s, sort: {field: "publish_time", direction: "desc"}, filter: $filter) {'
+            . self::LIST_FIELDS . '} '
+            . ($withCategories ? 'blogCategories(page: 1, pageSize: $cs) {' . self::CATEGORY_FIELDS . '} ' : '')
+            . '}';
+        $variables = ['p' => $page, 's' => $pageSize, 'filter' => $filter];
+        if ($withCategories) {
+            $variables['cs'] = 100;
+        }
+        $data = $this->query($query, $variables);
+        if (isset($data['blogCategories']['items'])) {
+            $this->categoriesCache[100] = $data['blogCategories']['items'];
+        }
+        if (isset($data['blogs'])) {
+            return $data['blogs'];
+        }
+        if ($categoryKey === '') {
+            return $this->emptyList($page, $pageSize);
+        }
+
+        // Older App Builder app (no category_identifier filter): look the key up here.
+        unset($filter['category_identifier']);
+        $categories = $this->getCategories();
+        if (!$categories) {
+            return $this->emptyList($page, $pageSize); // endpoint unreachable: no further calls
+        }
+        $filter['category_id'] = '__none__';
+        foreach ($categories as $c) {
+            if (($c['identifier'] ?? '') === $categoryKey) {
+                $filter['category_id'] = (string)($c['id'] ?? '');
+                break;
+            }
+        }
+        return $this->getPosts($page, $pageSize, $filter);
+    }
+
+    /**
+     * BlogFilter for public listings: only enabled posts, empty values dropped.
+     *
+     * @param array $filter
+     * @return array
+     */
+    private function listFilter(array $filter): array
+    {
+        return array_merge(['is_active' => true], array_filter(
             $filter,
             static function ($v) {
                 return $v !== null && $v !== '';
             }
         ));
-
-        $query = <<<'GQL'
-query($p: Int, $s: Int, $filter: BlogFilter) {
-  blogs(page: $p, pageSize: $s, sort: {field: "publish_time", direction: "desc"}, filter: $filter) {
-    items {
-      id
-      title
-      identifier
-      featured_img
-      featured_img_alt
-      display_content
-      publish_time
-      author { name }
-      categories { title identifier }
     }
-    total_count
-    page
-    page_size
-    total_pages
-  }
-}
-GQL;
-        $data = $this->query($query, ['p' => $page, 's' => $pageSize, 'filter' => $filter]);
-        return $data['blogs'] ?? [
-            'items' => [],
-            'total_count' => 0,
-            'page' => $page,
-            'page_size' => $pageSize,
-            'total_pages' => 0,
-        ];
+
+    /**
+     * Empty BlogList.
+     *
+     * @param int $page
+     * @param int $pageSize
+     * @return array
+     */
+    private function emptyList(int $page, int $pageSize): array
+    {
+        return ['items' => [], 'total_count' => 0, 'page' => $page, 'page_size' => $pageSize, 'total_pages' => 0];
     }
 
     /**
