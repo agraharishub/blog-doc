@@ -22,11 +22,11 @@ If something goes wrong, see [Troubleshooting](#8-troubleshooting). To update, r
 
 ### 1.1 System Requirements
 
-| Requirement                | SaaS (Adobe Commerce as a Cloud Service) | PaaS (Adobe Commerce 2.4.5 or later)                                   |
-| -------------------------- | ---------------------------------------- | ---------------------------------------------------------------------- |
-| App Management             | Included                                 | Included on 2.4.8 and later. On 2.4.5 to 2.4.7, install Admin UI SDK 5.2.0 or later (`magento/commerce-backend-sdk`) |
+| Requirement                | SaaS (Adobe Commerce as a Cloud Service) | PaaS (Adobe Commerce 2.4.5 or later)                                                                                                             |
+| -------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| App Management             | Included                                 | Included on 2.4.8 and later. On 2.4.5 to 2.4.7, install Admin UI SDK 5.2.0 or later (`magento/commerce-backend-sdk`)                             |
 | Authentication to Commerce | Adobe IMS, enabled by default            | [Adobe IMS for Adobe Commerce](https://experienceleague.adobe.com/en/docs/commerce-admin/start/admin/ims/adobe-ims-integration-overview) enabled |
-| Storefront                 | Edge Delivery Services (EDS)             | Luma or headless                                                       |
+| Storefront                 | Edge Delivery Services (EDS)             | Luma or headless                                                                                                                                 |
 
 ### 1.2 Access Requirements
 
@@ -37,10 +37,10 @@ If something goes wrong, see [Troubleshooting](#8-troubleshooting). To update, r
 
 ### 1.3 Have These Ready
 
-| What                  | Example                                            | Notes                                                       |
-| --------------------- | -------------------------------------------------- | ----------------------------------------------------------- |
-| Commerce API Base URL | SaaS: `https://na1.api.commerce.adobe.com/<tenant-id>/`<br>PaaS: `https://<your-domain>/rest/` | The API URL, **not** the Admin URL. Must end with `/` |
-| Database Region       | `amer`, `emea`, `apac` or `aus`                    | Pick the one closest to your store. **It can never be changed later** |
+| What                  | Example                                                                                        | Notes                                                                 |
+| --------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Commerce API Base URL | SaaS: `https://na1.api.commerce.adobe.com/<tenant-id>/`<br>PaaS: `https://<your-domain>/rest/` | The API URL, **not** the Admin URL. Must end with `/`                 |
+| Database Region       | `amer`, `emea`, `apac` or `aus`                                                                | Pick the one closest to your store. **It can never be changed later** |
 
 > On SaaS, find the API URL in [Cloud Manager](https://experience.adobe.com/#/commerce/cloud-service/instances): open
 > your instance and copy the **REST Endpoint**.
@@ -70,14 +70,14 @@ If something goes wrong, see [Troubleshooting](#8-troubleshooting). To update, r
 
 Follow the steps in this order. Each step uses something the step before it produced:
 
-| Step | Needs                                                                                                    |
-| ---- | -------------------------------------------------------------------------------------------------------- |
-| 2    | The prerequisites from step 1                                                                            |
-| 3    | The app deployed in step 2                                                                               |
-| 4    | The workspace from step 2, whose Runtime namespace is in the endpoint URL                                |
-| 5    | The endpoint URL from step 4                                                                             |
-| 6    | The app **Installed** in step 3, so **Apps → Blog** is in the menu                                       |
-| 7    | The storefront connected in step 5 and an **Enabled** post from step 6, so the post can show on `/blog`  |
+| Step | Needs                                                                                                   |
+| ---- | ------------------------------------------------------------------------------------------------------- |
+| 2    | The prerequisites from step 1                                                                           |
+| 3    | The app deployed in step 2                                                                              |
+| 4    | The workspace from step 2, whose Runtime namespace is in the endpoint URL                               |
+| 5    | The endpoint URL from step 4                                                                            |
+| 6    | The app **Installed** in step 3, so **Apps → Blog** is in the menu                                      |
+| 7    | The storefront connected in step 5 and an **Enabled** post from step 6, so the post can show on `/blog` |
 
 ---
 
@@ -278,12 +278,30 @@ Use the endpoint **with `?blog_store=paas`**.
 
 3. In Commerce Admin, go to **Stores → Configuration → Eighteentec → App Builder Blog** and set:
    - **Enable Blog**: Yes
-   - **GraphQL Endpoint URL**: your endpoint **ending in `?blog_store=paas`**. Replace the sample URL that is there
-     by default
+   - **GraphQL Endpoint URL**: your endpoint from [5.1](#51-get-your-blog-endpoint), **ending in `?blog_store=paas`**.
+     The field is empty after install and is required; the example under it shows the format:
+
+     ```
+     https://<your-namespace>.adobeioruntime.net/api/v1/web/BlogMenuId/blog-graphql?blog_store=paas
+     ```
 
    The other settings (posts per page, layouts and so on) can stay as they are. Click **Save Config**.
 
+   You can change the endpoint here at any time, for example when you move to another workspace. It takes effect
+   on the next page view, with no deploy. You can set it per website or store view, or from the command line:
+
+   ```bash
+   bin/magento config:set eighteentech_blog/general/graphql_endpoint "https://<your-namespace>.adobeioruntime.net/api/v1/web/BlogMenuId/blog-graphql?blog_store=paas"
+   ```
+
+   Adding `--lock-env` stores the value in `app/etc/env.php` and locks the field in the Admin.
+
 4. Run `bin/magento cache:flush` and open `https://<your-store>/blog`
+
+5. So that changes made in **Apps → Blog** show on the storefront at once, give the admin users who edit the blog
+   the resource **App Builder Blog → Refresh storefront blog cache** (**System → Permissions → User Roles → Role
+   Resources**; roles with **All** already have it). After each save, import or delete, the app then clears the
+   module's cached blog data. Without it, changes appear once the **Cache Lifetime** has passed.
 
 You don't need to add anything to the HTML Head. The module loads everything itself.
 
@@ -316,8 +334,10 @@ Images you upload in the editor can be JPEG, PNG, GIF, WebP or AVIF, up to 1 MB 
 Optional. Only needed if you are moving posts from another blog, such as a Magefan blog on Magento.
 
 1. **Import the data.** On each tab, open **Actions ▾** and click **Import CSV**, in this order: Authors →
-   Categories → Tags → Blog Posts → Comments. Click **Export CSV** first to see the column format. Rows are matched by their original id
-   (`legacy_id`) or URL key, so you can import the same file again to update it
+   Categories → Tags → Blog Posts → Comments. Click **Export CSV** first to see the column format. Rows are matched by their `id`
+   (as written by **Export CSV**), their original id (`legacy_id`) or their URL key, so importing the same file again updates
+   those records instead of adding copies. If a post refers to an author, category or tag that can't be found, the import
+   lists it as a warning
 2. **Point old images at their new home.** Imported posts often reference images by relative paths such as
    `magefan_blog/photo.jpg`. In **App Management → Configure**, set **Legacy Media URL** to the base URL those paths
    should be resolved against (for example your old store's `https://<store>/media`), save, and import again
@@ -331,6 +351,7 @@ Optional. Only needed if you are moving posts from another blog, such as a Magef
 
    Files that were already uploaded are skipped. Then set **Legacy Media URL** to the uploaded files' base URL, which
    the script prints
+
 4. **Optional: turn related product ids into SKUs.** If imported posts list related products by Magento product id,
    open **Blog Posts → Actions ▾ → Related → SKU**, enter the old store's **Magento Base URL** (for example
    `https://your-store.com`; it must be `https://`) and a Magento integration token as **Bearer Token**, check the
@@ -344,34 +365,36 @@ Optional. Only needed if you are moving posts from another blog, such as a Magef
 - [ ] **Apps → App Management** shows Blog as **Installed**
 - [ ] **Apps → Blog** opens and products load in the post editor
 - [ ] Your post shows on the storefront
-- [ ] A comment posted on the storefront shows in the **Comments** tab as *Pending*, and appears on the storefront once
+- [ ] A comment posted on the storefront shows in the **Comments** tab as _Pending_, and appears on the storefront once
       you set it to **Approved**
 
 ---
 
 ## 8. Troubleshooting
 
-| Problem                                              | Fix                                                                                     |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| App not listed in App Management                     | In Adobe Exchange → Manage, check the app is **Deployed** in the same organization      |
-| **Partially Installed**, or "No blog database region selected yet" | In **Configure**, choose the Database Region, save, and click **Install** again         |
-| "The blog database is locked to region '…'"          | The database already exists in that region. Set the field back to that region           |
-| No **Apps → Blog** menu                              | Make sure the card says **Installed**, then reload Commerce Admin. On PaaS 2.4.5 to 2.4.7, the menu needs Admin UI SDK 5.2.0 or later ([1.1](#11-system-requirements)) |
-| "Not signed in" on the Blog page                     | Open the blog from **Apps → Blog** inside Commerce Admin, not from a direct link        |
-| Products don't load in the post editor               | The API Base URL must end with `/` and must not be the Admin URL. Wait 5 minutes after saving |
-| Endpoint returns **403**                             | The app is not installed or not associated. Redo section 4                                |
-| A Blog page shows **401**                            | Your Admin session has expired. Reload Commerce Admin and open **Apps → Blog** again     |
-| Storefront shows no posts                            | Check the post is **Enabled**, its Publish Date is not in the future and its End Date has not passed, and the endpoint URL matches 5.1 |
-| Image upload fails                                   | Use JPEG, PNG, GIF, WebP or AVIF, up to 1 MB. SVG is not accepted                      |
-| Export download link doesn't work                    | Export links expire after 1 hour. Click **Export CSV** again                           |
-| Storefront says "Too many comments"                  | Each visitor can post 5 comments every 10 minutes. Wait and try again                  |
-| Related → SKU says the URL must be public https       | Use the store's public `https://` address. Local and private network addresses are refused |
-| EDS: "Page not found" on `/blog`                      | `applyBlogRoute(main)` must be in `scripts/scripts.js` before `decorateMain(main)` (5.2 step 3) |
-| EDS: console says ``blog: `blog-endpoint` is not set in config.json`` | Add `blog-endpoint` to `config.json` under `public` → `default` (5.2 step 2)            |
-| PaaS storefront shows the wrong posts, or none       | Add `?blog_store=paas` to the endpoint                                                  |
-| Luma: `Module 'Eighteentec_Blog' was not found`     | `registration.php` must be at `app/code/Eighteentec/Blog/registration.php`             |
-| Luma: `/blog` gives 404 or no **Blog** menu link     | Run the commands in 5.3 Luma step 2, set **Enable Blog** to Yes, flush the cache   |
-| A comment doesn't show on the storefront             | New comments are *Pending*. Approve them in the **Comments** tab                        |
+| Problem                                                                                      | Fix                                                                                                                                                                    |
+| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App not listed in App Management                                                             | In Adobe Exchange → Manage, check the app is **Deployed** in the same organization                                                                                     |
+| **Partially Installed**, or "No blog database region selected yet"                           | In **Configure**, choose the Database Region, save, and click **Install** again                                                                                        |
+| "The blog database is locked to region '…'"                                                  | The database already exists in that region. Set the field back to that region                                                                                          |
+| No **Apps → Blog** menu                                                                      | Make sure the card says **Installed**, then reload Commerce Admin. On PaaS 2.4.5 to 2.4.7, the menu needs Admin UI SDK 5.2.0 or later ([1.1](#11-system-requirements)) |
+| "Not signed in" on the Blog page                                                             | Open the blog from **Apps → Blog** inside Commerce Admin, not from a direct link                                                                                       |
+| Products don't load in the post editor                                                       | The API Base URL must end with `/` and must not be the Admin URL. Wait 5 minutes after saving                                                                          |
+| Endpoint returns **403**                                                                     | The app is not installed or not associated. Redo section 4                                                                                                             |
+| A Blog page shows **401**                                                                    | Your Admin session has expired. Reload Commerce Admin and open **Apps → Blog** again                                                                                   |
+| Storefront shows no posts                                                                    | Check the post is **Enabled**, its Publish Date is not in the future and its End Date has not passed, and the endpoint URL matches 5.1                                 |
+| Image upload fails                                                                           | Use JPEG, PNG, GIF, WebP or AVIF, up to 1 MB. SVG is not accepted                                                                                                      |
+| Export download link doesn't work                                                            | Export links expire after 1 hour. Click **Export CSV** again                                                                                                           |
+| Storefront says "Too many comments"                                                          | Each visitor can post 5 comments every 10 minutes. Wait and try again                                                                                                  |
+| Related → SKU says the URL must be public https                                              | Use the store's public `https://` address. Local and private network addresses are refused                                                                             |
+| EDS: "Page not found" on `/blog`                                                             | `applyBlogRoute(main)` must be in `scripts/scripts.js` before `decorateMain(main)` (5.2 step 3)                                                                        |
+| EDS: console says ``blog: `blog-endpoint` is not set in config.json``                        | Add `blog-endpoint` to `config.json` under `public` → `default` (5.2 step 2)                                                                                           |
+| PaaS storefront shows the wrong posts, or none                                               | Add `?blog_store=paas` to the endpoint                                                                                                                                 |
+| Luma: `Module 'Eighteentec_Blog' was not found`                                              | `registration.php` must be at `app/code/Eighteentec/Blog/registration.php`                                                                                             |
+| Luma: blog shows no posts and `var/log/system.log` says "GraphQL endpoint is not configured" | Set **GraphQL Endpoint URL** in **Stores → Configuration → Eighteentec → App Builder Blog** (5.3 Luma step 3)                                                          |
+| Luma: `/blog` gives 404 or no **Blog** menu link                                             | Run the commands in 5.3 Luma step 2, set **Enable Blog** to Yes, flush the cache                                                                                       |
+| Luma: changes in **Apps → Blog** show late on the storefront                                 | Give the admin role **App Builder Blog → Refresh storefront blog cache** (5.3 step 5), or flush the cache                                                              |
+| A comment doesn't show on the storefront                                                     | New comments are _Pending_. Approve them in the **Comments** tab                                                                                                       |
 
 Still stuck? Contact 18th DigiTech at [support@18dapps.com](mailto:support@18dapps.com) with: SaaS or PaaS, your Commerce version, the app version
 (on the App Management card), and the exact error message or a screenshot.
