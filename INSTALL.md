@@ -99,7 +99,7 @@ In Commerce Admin, go to **Apps → App Management**.
 2. On the **Blog** card, click **Configure** and fill in:
    - **Database Region**: choose it first. It cannot be changed after installing
    - **Commerce API Base URL**: from [1.3](#13-have-these-ready)
-   - **Legacy Media URL**: leave empty (only needed when importing posts from an old store)
+   - **Legacy Media URL**: leave empty. Only needed when you import posts from an old store and want images you did not upload to load from there ([6.1](#61-move-an-existing-blog-in))
 3. Click **Save**
 4. Click **Install** and wait until the card shows **Installed** (up to 2 minutes)
 
@@ -333,30 +333,68 @@ Images you upload in the editor can be JPEG, PNG, GIF, WebP or AVIF, up to 1 MB 
 
 Optional. Only needed if you are moving posts from another blog, such as a Magefan blog on Magento.
 
-1. **Import the data.** On each tab, open **Actions ▾** and click **Import CSV**, in this order: Authors →
-   Categories → Tags → Blog Posts → Comments. Click **Export CSV** first to see the column format. Rows are matched by their `id`
-   (as written by **Export CSV**), their original id (`legacy_id`) or their URL key, so importing the same file again updates
-   those records instead of adding copies. If a post refers to an author, category or tag that can't be found, the import
-   lists it as a warning
-2. **Point old images at their new home.** Imported posts often reference images by relative paths such as
-   `magefan_blog/photo.jpg`. In **App Management → Configure**, set **Legacy Media URL** to the base URL those paths
-   should be resolved against (for example your old store's `https://<store>/media`), save, and import again
-3. **Optional: copy the old images into the app.** A developer with the app's source code and the Adobe I/O CLI can
-   upload a folder of images so they keep their relative paths:
+Your CSV usually refers to images by paths such as `magefan_blog/photo.jpg`. You can keep those images in the app
+(step 1) or keep loading them from the old store (step 3). If you upload them, do it before the CSV import.
+
+1. **Recommended: upload the images first.** Open **Blog Posts → Actions ▾ → Import Images** and tick
+   **Upload images without a post to the server folder**. Click **Choose Folder** and pick your image folder, for
+   example `magefan_blog`. Check that **Server folder** matches the folder in your CSV's image paths (`magefan_blog` for
+   `magefan_blog/photo.jpg`; if you chose the `media` folder itself, leave it empty), then click **Import**. The result
+   says how many images were uploaded and how many were already there. If posts already exist, an image that matches
+   one of them is set as that post's image instead (step 4) and saved in the folder of its current image
+2. **Import the data.** On each tab, open **Actions ▾** and click **Import CSV**, in this order: Authors →
+   Categories → Tags → Blog Posts → Comments. Click **Export CSV** first to see the column format. Rows are matched by
+   their `id` (as written by **Export CSV**), their original id (`legacy_id`) or their URL key, so importing the same
+   file again updates those records instead of adding copies. If a post refers to an author, category or tag that
+   can't be found, the import lists it as a warning.
+
+   For every image path in the CSV (post image, category image and images inside the post text), the import looks
+   for the same path among the images uploaded in step 1:
+   - **Found:** the record uses the uploaded image. Paths given as an old store URL, such as
+     `https://<old-store>/media/magefan_blog/photo.jpg` or `/media/magefan_blog/photo.jpg`, are matched too
+   - **Not found:** a relative path is resolved against **Legacy Media URL** (step 3). If that setting is empty, or
+     the path is already a full URL, it is kept as it is in the CSV
+
+   The result counts the linked images, for example
+   `Import complete: 20 added, 0 updated, 18 uploaded image(s) linked`
+
+3. **Optional: load the remaining images from the old store.** In **App Management → Configure**, set **Legacy Media
+   URL** to the base URL the CSV's relative paths should be resolved against (for example your old store's
+   `https://<store>/media`), save, and import the CSV again
+4. **Optional: set all post images at once.** Open **Blog Posts → Actions ▾ → Import Images** and click **Choose
+   Folder** (for example your `magefan_blog` folder) or **Choose Images**. Each image is matched to the image path saved
+   in the posts, or else by file name: the post's URL key, the file name of its current image, its title or its
+   original id. Images are uploaded to the same folder as the post's current image. Check the list, then click
+   **Import**. This sets post images only; images inside the post text are not changed
+5. **Optional: upload images from the command line.** A developer with the app's source code and the Adobe I/O CLI can
+   do step 1 without the browser. The script uploads the files directly inside the folder (not its subfolders) and
+   keeps their path, for example `magefan_blog/photo.jpg`:
 
    ```bash
    export BLOG_IMS_TOKEN=$(aio login -b)
    node scripts/uploadLocalImages.js magefan_blog
    ```
 
-   Files that were already uploaded are skipped. Then set **Legacy Media URL** to the uploaded files' base URL, which
-   the script prints
+   Files that were already uploaded are skipped. Import CSV then finds them by itself
 
-4. **Optional: turn related product ids into SKUs.** If imported posts list related products by Magento product id,
+6. **Optional: turn related product ids into SKUs.** If imported posts list related products by Magento product id,
    open **Blog Posts → Actions ▾ → Related → SKU**, enter the old store's **Magento Base URL** (for example
    `https://your-store.com`; it must be `https://`) and a Magento integration token as **Bearer Token**, check the
    result with **Preview SKUs**, then click **Update all posts**. The token is used for that request only
    and is never stored
+
+Good to know about uploaded images:
+
+- **Posts already imported?** Upload the images (step 1), then import the same CSV again. Existing posts are updated,
+  not duplicated, but any edits made in the Admin since the first import are overwritten with the CSV's values
+- **Existing files are kept.** Uploading a different image to a path that is already taken does not replace it; it is
+  counted as _already there_. In step 4, the new image is saved under a new name instead
+- **Names must match exactly**, including upper and lower case: `Photo.jpg` and `photo.jpg` are different files.
+  Characters other than letters, digits, `.`, `_` and `-` are stored as `_` on both sides, so they still match
+- **The file type can differ.** A PNG saved as `photo.jpg` is stored as `photo.png`, and the import still finds it
+- **Images over 1 MB are not uploaded**; they are listed as skipped. Files that are not JPEG, PNG, GIF, WebP or AVIF,
+  and hidden folders such as `.thumbs`, are left out of a chosen folder
+- **Uploaded images are public**, like every image uploaded in the editor
 
 ---
 
@@ -372,29 +410,31 @@ Optional. Only needed if you are moving posts from another blog, such as a Magef
 
 ## 8. Troubleshooting
 
-| Problem                                                                                      | Fix                                                                                                                                                                    |
-| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| App not listed in App Management                                                             | In Adobe Exchange → Manage, check the app is **Deployed** in the same organization                                                                                     |
-| **Partially Installed**, or "No blog database region selected yet"                           | In **Configure**, choose the Database Region, save, and click **Install** again                                                                                        |
-| "The blog database is locked to region '…'"                                                  | The database already exists in that region. Set the field back to that region                                                                                          |
-| No **Apps → Blog** menu                                                                      | Make sure the card says **Installed**, then reload Commerce Admin. On PaaS 2.4.5 to 2.4.7, the menu needs Admin UI SDK 5.2.0 or later ([1.1](#11-system-requirements)) |
-| "Not signed in" on the Blog page                                                             | Open the blog from **Apps → Blog** inside Commerce Admin, not from a direct link                                                                                       |
-| Products don't load in the post editor                                                       | The API Base URL must end with `/` and must not be the Admin URL. Wait 5 minutes after saving                                                                          |
-| Endpoint returns **403**                                                                     | The app is not installed or not associated. Redo section 4                                                                                                             |
-| A Blog page shows **401**                                                                    | Your Admin session has expired. Reload Commerce Admin and open **Apps → Blog** again                                                                                   |
-| Storefront shows no posts                                                                    | Check the post is **Enabled**, its Publish Date is not in the future and its End Date has not passed, and the endpoint URL matches 5.1                                 |
-| Image upload fails                                                                           | Use JPEG, PNG, GIF, WebP or AVIF, up to 1 MB. SVG is not accepted                                                                                                      |
-| Export download link doesn't work                                                            | Export links expire after 1 hour. Click **Export CSV** again                                                                                                           |
-| Storefront says "Too many comments"                                                          | Each visitor can post 5 comments every 10 minutes. Wait and try again                                                                                                  |
-| Related → SKU says the URL must be public https                                              | Use the store's public `https://` address. Local and private network addresses are refused                                                                             |
-| EDS: "Page not found" on `/blog`                                                             | `applyBlogRoute(main)` must be in `scripts/scripts.js` before `decorateMain(main)` (5.2 step 3)                                                                        |
-| EDS: console says ``blog: `blog-endpoint` is not set in config.json``                        | Add `blog-endpoint` to `config.json` under `public` → `default` (5.2 step 2)                                                                                           |
-| PaaS storefront shows the wrong posts, or none                                               | Add `?blog_store=paas` to the endpoint                                                                                                                                 |
-| Luma: `Module 'Eighteentec_Blog' was not found`                                              | `registration.php` must be at `app/code/Eighteentec/Blog/registration.php`                                                                                             |
-| Luma: blog shows no posts and `var/log/system.log` says "GraphQL endpoint is not configured" | Set **GraphQL Endpoint URL** in **Stores → Configuration → Eighteentec → App Builder Blog** (5.3 Luma step 3)                                                          |
-| Luma: `/blog` gives 404 or no **Blog** menu link                                             | Run the commands in 5.3 Luma step 2, set **Enable Blog** to Yes, flush the cache                                                                                       |
-| Luma: changes in **Apps → Blog** show late on the storefront                                 | Give the admin role **App Builder Blog → Refresh storefront blog cache** (5.3 step 5), or flush the cache                                                              |
-| A comment doesn't show on the storefront                                                     | New comments are _Pending_. Approve them in the **Comments** tab                                                                                                       |
+| Problem                                                                                      | Fix                                                                                                                                                                                     |
+| -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App not listed in App Management                                                             | In Adobe Exchange → Manage, check the app is **Deployed** in the same organization                                                                                                      |
+| **Partially Installed**, or "No blog database region selected yet"                           | In **Configure**, choose the Database Region, save, and click **Install** again                                                                                                         |
+| "The blog database is locked to region '…'"                                                  | The database already exists in that region. Set the field back to that region                                                                                                           |
+| No **Apps → Blog** menu                                                                      | Make sure the card says **Installed**, then reload Commerce Admin. On PaaS 2.4.5 to 2.4.7, the menu needs Admin UI SDK 5.2.0 or later ([1.1](#11-system-requirements))                  |
+| "Not signed in" on the Blog page                                                             | Open the blog from **Apps → Blog** inside Commerce Admin, not from a direct link                                                                                                        |
+| Products don't load in the post editor                                                       | The API Base URL must end with `/` and must not be the Admin URL. Wait 5 minutes after saving                                                                                           |
+| Endpoint returns **403**                                                                     | The app is not installed or not associated. Redo section 4                                                                                                                              |
+| A Blog page shows **401**                                                                    | Your Admin session has expired. Reload Commerce Admin and open **Apps → Blog** again                                                                                                    |
+| Storefront shows no posts                                                                    | Check the post is **Enabled**, its Publish Date is not in the future and its End Date has not passed, and the endpoint URL matches 5.1                                                  |
+| Image upload fails                                                                           | Use JPEG, PNG, GIF, WebP or AVIF, up to 1 MB. SVG is not accepted                                                                                                                       |
+| Import CSV links no uploaded images, or fewer than expected                                  | Upload the images **before** importing (6.1 step 1), then import the CSV again. The **Server folder** and file names must match the CSV's paths exactly, including upper and lower case |
+| Import Images says an image is "already there"                                               | A file already exists at that path and was kept. To use the new image, rename it and the path in the CSV                                                                                |
+| Export download link doesn't work                                                            | Export links expire after 1 hour. Click **Export CSV** again                                                                                                                            |
+| Storefront says "Too many comments"                                                          | Each visitor can post 5 comments every 10 minutes. Wait and try again                                                                                                                   |
+| Related → SKU says the URL must be public https                                              | Use the store's public `https://` address. Local and private network addresses are refused                                                                                              |
+| EDS: "Page not found" on `/blog`                                                             | `applyBlogRoute(main)` must be in `scripts/scripts.js` before `decorateMain(main)` (5.2 step 3)                                                                                         |
+| EDS: console says ``blog: `blog-endpoint` is not set in config.json``                        | Add `blog-endpoint` to `config.json` under `public` → `default` (5.2 step 2)                                                                                                            |
+| PaaS storefront shows the wrong posts, or none                                               | Add `?blog_store=paas` to the endpoint                                                                                                                                                  |
+| Luma: `Module 'Eighteentec_Blog' was not found`                                              | `registration.php` must be at `app/code/Eighteentec/Blog/registration.php`                                                                                                              |
+| Luma: blog shows no posts and `var/log/system.log` says "GraphQL endpoint is not configured" | Set **GraphQL Endpoint URL** in **Stores → Configuration → Eighteentec → App Builder Blog** (5.3 Luma step 3)                                                                           |
+| Luma: `/blog` gives 404 or no **Blog** menu link                                             | Run the commands in 5.3 Luma step 2, set **Enable Blog** to Yes, flush the cache                                                                                                        |
+| Luma: changes in **Apps → Blog** show late on the storefront                                 | Give the admin role **App Builder Blog → Refresh storefront blog cache** (5.3 step 5), or flush the cache                                                                               |
+| A comment doesn't show on the storefront                                                     | New comments are _Pending_. Approve them in the **Comments** tab                                                                                                                        |
 
 Still stuck? Contact 18th DigiTech at [support@18dapps.com](mailto:support@18dapps.com) with: SaaS or PaaS, your Commerce version, the app version
 (on the App Management card), and the exact error message or a screenshot.

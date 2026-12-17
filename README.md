@@ -12,7 +12,7 @@ To install it, see [INSTALL.md](INSTALL.md).
 - **Store view and customer group fields.** Tag posts, categories, authors and tags with store views, and posts with customer groups, for example to keep the values from a Magefan blog you move in. The ready-made storefront shows every enabled post to all shoppers; a custom storefront can read each item's store views (`store_ids`) from the GraphQL endpoint and filter by them
 - **SEO-ready.** URL key (generated from the title when left blank), meta title, meta description and meta keywords on every post
 - **Comment moderation.** Readers comment from the storefront. Comments wait as _Pending_ until you approve them, and you can reply from the Admin
-- **Import and export.** CSV import and export on every tab, so you can move an existing blog in
+- **Import and export.** CSV import and export on every tab, so you can move an existing blog in. Upload your old image folder first and the CSV import links every image it finds there: post, category and in-content images, including old store URLs. Images not uploaded can still load from your old store. You can also set all post images at once, matched to posts by image path or file name
 - **SaaS and PaaS from one app.** A SaaS store and a PaaS store can share one installation. Each keeps its own posts, and the Admin edits the content of the store it is opened in
 - **Your data stays in your account.** Content is stored in an App Builder Database in your own Adobe organization, in the region you choose
 
