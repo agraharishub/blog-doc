@@ -324,6 +324,8 @@ What the storefront shows:
 
 - A post shows when it is **Enabled** and today is between its **Publish Date** and **End Date** (both optional,
   both days included, in UTC). A post with a future publish date appears on that day
+- A post opens only if it is in at least one category. A post without a category still appears in the post list,
+  but its page can't be opened, so give every post a category
 - Only **Enabled** categories and authors are listed
 - Only **Approved** comments are shown. Author and commenter email addresses are never shown
 
